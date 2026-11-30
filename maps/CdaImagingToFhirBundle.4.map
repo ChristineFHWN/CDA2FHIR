@@ -605,13 +605,15 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
             then {
                 cda_section then CdaImagingSectionToFhirSection(cda_section, fhir_section, fhir_bundle) "ImagingSectionFindingsContent";
 
-                // v2 Mammography: BI-RADS classification (Mammography Observation 1.2.40.0.34.11.5.3.1, LOINC 36625-2,
-                // Leitfaden 2.06.2 S. 53-56) -> Observation (ObservationFindingEuImaging), entry of the findings section
+                // Classification -> Observation (ObservationFindingEuImaging), entry of the findings section
                 // (slice entry:finding) and DiagnosticReport.result.
+                // v2: Mammography Observation 1.2.40.0.34.11.5.3.1 (BI-RADS, LOINC 36625-2, Leitfaden 2.06.2 S. 53-56).
+                // v3: Klassifikation Entry 1.2.40.0.34.6.0.11.3.182 (code from RADS_DiagnosticImagingScales, value e.g. from
+                // RADS_BreastImaging, SNOMED CT, Leitfaden 3.0.3 S. 355-358). It specialises the v2 template and should carry both ids.
                 // Not mapped: the Text Observation 1.2.40.0.34.11.5.3.2 (DCM 121071 Finding). Its value is only a reference
                 // into the section text (S. 55), which is already carried over as Composition.section.text.
                 cda_section.entry as cda_entry then {
-                    cda_entry.observation as cda_birads where (templateId.where(root = '1.2.40.0.34.11.5.3.1').exists()) ->
+                    cda_entry.observation as cda_birads where (templateId.where(root = '1.2.40.0.34.11.5.3.1' or root = '1.2.40.0.34.6.0.11.3.182').exists()) ->
                         fhir_bundle.entry as fhir_bundle_entry_birads,
                         fhir_bundle_entry_birads.resource = create('Observation') as fhir_birads,
                         fhir_birads.id = uuid() as fhir_birads_id,
@@ -622,8 +624,8 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
                         fhir_diagnosticReport.result = create('Reference') as fhir_diagnosticReport_result,
                         fhir_diagnosticReport_result.reference = append('urn:uuid:', fhir_birads_id),
                         fhir_diagnosticReport_result.type = 'Observation'
-                        then CdaImagingMammographyToFhirObservation(cda_birads, fhir_birads, fhir_patient)
-                        "ImagingFindingsBirads";
+                        then CdaImagingClassificationToFhirObservation(cda_birads, fhir_birads, fhir_patient, fhir_bundle)
+                        "ImagingFindingsClassification";
                 } "ImagingFindingsEntry";
             } "ImagingSectionFindings";
 
@@ -1058,11 +1060,14 @@ group CdaImagingDoseObservationToFhirObservation(source cda_observation: CDAObse
 }
 
 
-// _________________________ Entry Level Templates: Mammography (v2) _________________________
+// _________________________ Entry Level Templates: Classification _________________________
 
-// Mammography Observation (1.2.40.0.34.11.5.3.1, Leitfaden 2.06.2 S. 55-56): BI-RADS classification,
-// value CD from ELGA_MammogramAssessment (1.2.40.0.34.5.49) -> Observation (ObservationFindingEuImaging)
-group CdaImagingMammographyToFhirObservation(source cda_observation: CDAObservation, target fhir_observation: Observation, target fhir_patient: Patient) {
+// v2 Mammography Observation (1.2.40.0.34.11.5.3.1, Leitfaden 2.06.2 S. 55-56): BI-RADS, value CD from
+// ELGA_MammogramAssessment (1.2.40.0.34.5.49). v3 Klassifikation Entry (1.2.40.0.34.6.0.11.3.182, Leitfaden 3.0.3
+// S. 355-358): code from RADS_DiagnosticImagingScales, value from the matching RADS value set (SNOMED CT).
+// -> Observation (ObservationFindingEuImaging)
+// Not mapped: informant (v3, Informant Body). Observation has no element for it.
+group CdaImagingClassificationToFhirObservation(source cda_observation: CDAObservation, target fhir_observation: Observation, target fhir_patient: Patient, target fhir_bundle: Bundle) {
     cda_observation ->
         fhir_observation.meta as fhir_birads_meta,
         fhir_birads_meta.profile = 'http://hl7.eu/fhir/imaging/StructureDefinition/ObservationFindingEuImaging'
@@ -1073,7 +1078,7 @@ group CdaImagingMammographyToFhirObservation(source cda_observation: CDAObservat
         fhir_observation.status = 'final'
         "ImagingBiradsStatus";
 
-    // code (LOINC 36625-2 Breast Mammogram) -> Observation.code
+    // code (v2: LOINC 36625-2 Breast Mammogram; v3: SNOMED CT, e.g. 146611000146107 BI-RADS-Score) -> Observation.code
     cda_observation.code as cda_code ->
         fhir_observation.code = create('CodeableConcept') as fhir_birads_code
         then CDCodeableConcept(cda_code, fhir_birads_code)
@@ -1091,11 +1096,23 @@ group CdaImagingMammographyToFhirObservation(source cda_observation: CDAObservat
         then TSDateTime(cda_effectiveTime, fhir_birads_effective)
         "ImagingBiradsEffective";
 
-    // value (CD, ELGA_MammogramAssessment) -> Observation.valueCodeableConcept
+    // value (CD; v2 ELGA_MammogramAssessment, v3 RADS value sets) -> Observation.valueCodeableConcept
     cda_observation.value : CD as cda_value ->
         fhir_observation.value = create('CodeableConcept') as fhir_birads_value
         then CDCodeableConcept(cda_value, fhir_birads_value)
         "ImagingBiradsValue";
+
+    // author (v3, Author Body) -> Observation.performer (PractitionerRole, as for the section author in CdaSectionToFhirSection)
+    cda_observation.author as cda_author ->
+        fhir_bundle.entry as fhir_bundle_entry_author,
+        fhir_bundle_entry_author.resource = create('PractitionerRole') as fhir_practitionerRole,
+        fhir_practitionerRole.id = uuid() as fhir_practitionerRole_id,
+        fhir_bundle_entry_author.fullUrl = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_observation.performer = create('Reference') as fhir_birads_performer,
+        fhir_birads_performer.reference = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_birads_performer.type = 'PractitionerRole'
+        then CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
+        "ImagingBiradsPerformer";
 }
 
 // _________________________ Entry Level Templates: Diagnosis _________________________

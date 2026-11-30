@@ -87567,7 +87567,7 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
                 for cda_entry in cda_section.entry or []:
                     cda_birads = cda_entry.observation
                     if cda_birads is not None:
-                        if [v1 for v1 in fhirpath_utils.get(cda_birads,'templateId') if v1.root == '1.2.40.0.34.11.5.3.1']:
+                        if [v1 for v1 in fhirpath_utils.get(cda_birads,'templateId') if (v1.root == '1.2.40.0.34.11.5.3.1' or v1.root == '1.2.40.0.34.6.0.11.3.182')]:
                             fhir_bundle_entry_birads = malac.models.fhir.r4.Bundle_Entry()
                             fhir_bundle.entry.append(fhir_bundle_entry_birads)
                             fhir_birads = malac.models.fhir.r4.Observation()
@@ -87583,7 +87583,7 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
                             fhir_diagnosticReport.result.append(fhir_diagnosticReport_result)
                             fhir_diagnosticReport_result.reference = string(value=('urn:uuid:' + fhir_birads_id.value))
                             fhir_diagnosticReport_result.type_ = uri(value='Observation')
-                            CdaImagingMammographyToFhirObservation(cda_birads, fhir_birads, fhir_patient)
+                            CdaImagingClassificationToFhirObservation(cda_birads, fhir_birads, fhir_patient, fhir_bundle)
         cda_section = cda_component.section
         if cda_section is not None:
             if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '10164-2' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
@@ -87977,7 +87977,7 @@ def CdaImagingDoseObservationToFhirObservation(cda_observation, fhir_observation
             fhir_observation.valueQuantity = fhir_dose_value
             PQQuantity(cda_value, fhir_dose_value)
 
-def CdaImagingMammographyToFhirObservation(cda_observation, fhir_observation, fhir_patient):
+def CdaImagingClassificationToFhirObservation(cda_observation, fhir_observation, fhir_patient, fhir_bundle):
     if fhir_observation.meta is None:
         fhir_observation.meta = malac.models.fhir.r4.Meta()
     fhir_birads_meta = fhir_observation.meta
@@ -88008,6 +88008,19 @@ def CdaImagingMammographyToFhirObservation(cda_observation, fhir_observation, fh
             fhir_birads_value = malac.models.fhir.r4.CodeableConcept()
             fhir_observation.valueCodeableConcept = fhir_birads_value
             CDCodeableConcept(cda_value, fhir_birads_value)
+    for cda_author in cda_observation.author or []:
+        fhir_bundle_entry_author = malac.models.fhir.r4.Bundle_Entry()
+        fhir_bundle.entry.append(fhir_bundle_entry_author)
+        fhir_practitionerRole = malac.models.fhir.r4.PractitionerRole()
+        fhir_bundle_entry_author.resource = malac.models.fhir.r4.ResourceContainer(PractitionerRole=fhir_practitionerRole)
+        fhir_practitionerRole_id = string(value=str(uuid.uuid4()))
+        fhir_practitionerRole.id = fhir_practitionerRole_id
+        fhir_bundle_entry_author.fullUrl = uri(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_birads_performer = malac.models.fhir.r4.Reference()
+        fhir_observation.performer.append(fhir_birads_performer)
+        fhir_birads_performer.reference = string(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_birads_performer.type_ = uri(value='PractitionerRole')
+        CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
 
 def CdaImagingProblemToFhirCondition(cda_concern, cda_problem, fhir_condition, fhir_patient):
     for id_ in cda_problem.id or []:
