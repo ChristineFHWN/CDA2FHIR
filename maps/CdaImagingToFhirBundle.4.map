@@ -720,6 +720,7 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
         // Leitfaden 3.0.3 S. 163-167): Problem Concern Entry (1.2.40.0.34.6.0.11.3.7) -> Problem Entry
         // (1.2.40.0.34.6.0.11.3.6) -> Condition (Composition.section:history.entry:problemlist).
         // Category problem-list-item: earlier diseases, not a diagnosis of this examination.
+        // ELGA History of Procedures (1.2.40.0.34.6.0.11.3.48, S. 175-184) -> Procedure (open slicing of section:history.entry).
         cda_section.component as cda_history_component then {
             cda_history_component.section as cda_problem_section where (code.where(code = '11348-0' and codeSystem = '2.16.840.1.113883.6.1')) then {
                 cda_problem_section.entry as cda_problem_entry then {
@@ -741,6 +742,18 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
                                 "ImagingHistoryCondition";
                         } "ImagingHistoryProblemRelationship";
                     } "ImagingHistoryConcern";
+
+                    // ELGA History of Procedures (earlier operations and treatments) -> Procedure
+                    cda_problem_entry.procedure as cda_history_procedure where (templateId.where(root = '1.2.40.0.34.6.0.11.3.48').exists()) ->
+                        fhir_bundle.entry as fhir_bundle_entry_history_procedure,
+                        fhir_bundle_entry_history_procedure.resource = create('Procedure') as fhir_history_procedure,
+                        fhir_history_procedure.id = uuid() as fhir_history_procedure_id,
+                        fhir_bundle_entry_history_procedure.fullUrl = append('urn:uuid:', fhir_history_procedure_id),
+                        fhir_section.entry = create('Reference') as fhir_section_history_procedure_entry,
+                        fhir_section_history_procedure_entry.reference = append('urn:uuid:', fhir_history_procedure_id),
+                        fhir_section_history_procedure_entry.type = 'Procedure'
+                        then CdaImagingHistoryProcedureToFhirProcedure(cda_history_procedure, cda_problem_section, fhir_history_procedure, fhir_patient, fhir_bundle)
+                        "ImagingHistoryProcedure";
                 } "ImagingHistoryProblemEntry";
             } "ImagingHistoryProblemSection";
         } "ImagingHistoryProblemComponent";
@@ -1129,6 +1142,96 @@ group CdaImagingDoseObservationToFhirObservation(source cda_observation: CDAObse
         then PQQuantity(cda_value, fhir_dose_value)
         "ImagingDoseValue";
 }
+// _________________________ Entry Level Templates: History of Procedures _________________________
+
+// ELGA History of Procedures (1.2.40.0.34.6.0.11.3.48, Leitfaden 3.0.3 S. 175-184): earlier operations and treatments
+// -> Procedure. code from the Leistungskatalog (MEL/KAL), from ELGA_AbsentOrUnknownProcedures, or nullFlavor NA/OTH with
+// originalText/reference to the narrative (OTH also with translation).
+// Not mapped: qualifier (laterality) and approachSiteCode (no element in R4 Procedure), informant (Informant Body;
+// Procedure.asserter would need a RelatedPerson/Patient, not built here), reference (External Document Entry).
+group CdaImagingHistoryProcedureToFhirProcedure(source cda_procedure: CDAProcedure, source cda_section: Section, target fhir_procedure: Procedure, target fhir_patient: Patient, target fhir_bundle: Bundle) {
+    // id -> Procedure.identifier
+    cda_procedure.id as cda_procedure_id where (nullFlavor.exists().not()) ->
+        fhir_procedure.identifier as fhir_procedure_identifier
+        then II(cda_procedure_id, fhir_procedure_identifier)
+        "ImagingHistoryProcedureIdentifier";
+
+    // statusCode -> Procedure.status (completed -> completed, active -> in-progress, aborted -> stopped,
+    // cancelled -> not-done); statusCode is 0..1, Procedure.status 1..1 -> unknown if missing
+    cda_procedure.statusCode as cda_status where (code = 'completed') -> fhir_procedure.status = 'completed' "ImagingHistoryProcedureStatusCompleted";
+    cda_procedure.statusCode as cda_status where (code = 'active') -> fhir_procedure.status = 'in-progress' "ImagingHistoryProcedureStatusActive";
+    cda_procedure.statusCode as cda_status where (code = 'aborted') -> fhir_procedure.status = 'stopped' "ImagingHistoryProcedureStatusAborted";
+    cda_procedure.statusCode as cda_status where (code = 'cancelled') -> fhir_procedure.status = 'not-done' "ImagingHistoryProcedureStatusCancelled";
+    cda_procedure where (statusCode.exists().not()) -> fhir_procedure.status = 'unknown' "ImagingHistoryProcedureStatusUnknown";
+
+    // Procedure -> Patient
+    cda_procedure ->
+        fhir_patient.id as fhir_patient_id,
+        fhir_procedure.subject = create('Reference') as fhir_procedure_subject,
+        fhir_procedure_subject.reference = append('urn:uuid:', fhir_patient_id),
+        fhir_procedure_subject.type = 'Patient'
+        "ImagingHistoryProcedureSubject";
+
+    // coded procedure -> Procedure.code
+    cda_procedure.code as cda_code where (nullFlavor.exists().not()) ->
+        fhir_procedure.code = create('CodeableConcept') as fhir_procedure_code
+        then CDCodeableConcept(cda_code, fhir_procedure_code)
+        "ImagingHistoryProcedureCodeCoded";
+
+    // uncoded procedure (nullFlavor NA/OTH): translation -> Procedure.code.coding,
+    // originalText/reference -> Procedure.code.text (text of the referenced narrative element, as for the device)
+    cda_procedure.code as cda_code where (nullFlavor.exists()) ->
+        fhir_procedure.code = create('CodeableConcept') as fhir_procedure_code
+        then {
+            cda_code.translation as cda_translation ->
+                fhir_procedure_code.coding = create('Coding') as fhir_procedure_coding
+                then CDCoding(cda_translation, fhir_procedure_coding)
+                "ImagingHistoryProcedureCodeTranslation";
+
+            cda_code.originalText as cda_original_text then {
+                cda_original_text.reference as cda_original_reference then {
+                    cda_section.text as cda_section_text then {
+                        cda_original_reference.value as cda_reference_value ->
+                            create('Narrative') as fhir_narrative,
+                            fhir_narrative.div = cda_section_text as fhir_narrative_div,
+                            create('string') as fhir_string,
+                            fhir_string = (fhir_narrative_div),
+                            create('string') as fhir_substring_01,
+                            fhir_substring_01 = (fhir_string.substring(fhir_string.indexOf(cda_reference_value.substring(1)))),
+                            create('string') as fhir_substring_02,
+                            fhir_substring_02 = (fhir_substring_01.substring(fhir_substring_01.indexOf('>') + 1)),
+                            fhir_procedure_code.text = (fhir_substring_02.substring(0, fhir_substring_02.indexOf('<')).replaceMatches('^\\s+|\\s+$', ''))
+                            "ImagingHistoryProcedureCodeText";
+                    } "ImagingHistoryProcedureSectionText";
+                } "ImagingHistoryProcedureOriginalReference";
+            } "ImagingHistoryProcedureOriginalText";
+        } "ImagingHistoryProcedureCodeUncoded";
+
+    // effectiveTime (IVL_TS: low/high) -> Procedure.performedPeriod
+    cda_procedure.effectiveTime as cda_procedure_time ->
+        fhir_procedure.performed = create('Period') as fhir_procedure_period
+        then IVLTSPeriod(cda_procedure_time, fhir_procedure_period)
+        "ImagingHistoryProcedurePerformed";
+
+    // targetSiteCode (ELGA_TargetSite) -> Procedure.bodySite
+    cda_procedure.targetSiteCode as cda_target_site ->
+        fhir_procedure.bodySite = create('CodeableConcept') as fhir_procedure_body_site
+        then CDCodeableConcept(cda_target_site, fhir_procedure_body_site)
+        "ImagingHistoryProcedureBodySite";
+
+    // author (Author Body, who documented the procedure) -> Procedure.recorder (PractitionerRole)
+    cda_procedure.author as cda_author ->
+        fhir_bundle.entry as fhir_bundle_entry_author,
+        fhir_bundle_entry_author.resource = create('PractitionerRole') as fhir_practitionerRole,
+        fhir_practitionerRole.id = uuid() as fhir_practitionerRole_id,
+        fhir_bundle_entry_author.fullUrl = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_procedure.recorder = create('Reference') as fhir_procedure_recorder,
+        fhir_procedure_recorder.reference = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_procedure_recorder.type = 'PractitionerRole'
+        then CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
+        "ImagingHistoryProcedureRecorder";
+}
+
 // _________________________ Entry Level Templates: Pregnancies _________________________
 
 // Aktuelle Schwangerschaft Entry (1.2.40.0.34.6.0.11.3.44, Leitfaden 3.0.3 S. 197-203)
