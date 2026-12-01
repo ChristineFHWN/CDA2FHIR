@@ -48,6 +48,7 @@ uses "http://hl7.org/cda/stds/core/StructureDefinition/Participant2" alias Parti
 uses "http://hl7.org/cda/stds/core/StructureDefinition/ObservationMedia" alias ObservationMedia as source
 uses "http://hl7.org/cda/stds/core/StructureDefinition/Supply" alias Supply as source
 uses "http://hl7.org/cda/stds/core/StructureDefinition/Order" alias Order as source
+uses "http://hl7.org/cda/stds/core/StructureDefinition/SubstanceAdministration" alias SubstanceAdministration as source
 
 // ____________________________________ Targets ____________________________________
 
@@ -67,6 +68,7 @@ uses "http://hl7.org/fhir/4.3/StructureDefinition/Procedure" alias Procedure as 
 uses "http://hl7.org/fhir/4.3/StructureDefinition/Condition" alias Condition as target
 uses "http://hl7.org/fhir/4.3/StructureDefinition/DocumentReference" alias DocumentReference as target
 uses "http://hl7.org/fhir/4.3/StructureDefinition/DeviceUseStatement" alias DeviceUseStatement as target
+uses "http://hl7.org/fhir/4.3/StructureDefinition/Immunization" alias Immunization as target
 
 // ____________________________________ Imports ____________________________________
 
@@ -736,6 +738,26 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
             } "ImagingHistorySocialSection";
         } "ImagingHistorySocialComponent";
 
+        // Impfungen - kodiert (subsection, LOINC 11369-6, 1.2.40.0.34.6.0.11.2.1, Leitfaden 3.0.3 S. 244-249):
+        // Immunization Entry (1.2.40.0.34.6.0.11.3.1) -> Immunization in Composition.section:history (unsliced entry,
+        // the slicing of history.entry is open). Impfung nicht angegeben (.3.28): see rule ImagingSectionEmptyReasonNoImmunization.
+        cda_section.component as cda_history_component then {
+            cda_history_component.section as cda_immunization_section where (code.where(code = '11369-6' and codeSystem = '2.16.840.1.113883.6.1')) then {
+                cda_immunization_section.entry as cda_immunization_entry then {
+                    cda_immunization_entry.substanceAdministration as cda_immunization where (templateId.where(root = '1.2.40.0.34.6.0.11.3.1').exists()) ->
+                        fhir_bundle.entry as fhir_bundle_entry_immunization,
+                        fhir_bundle_entry_immunization.resource = create('Immunization') as fhir_immunization,
+                        fhir_immunization.id = uuid() as fhir_immunization_id,
+                        fhir_bundle_entry_immunization.fullUrl = append('urn:uuid:', fhir_immunization_id),
+                        fhir_section.entry = create('Reference') as fhir_section_immunization_entry,
+                        fhir_section_immunization_entry.reference = append('urn:uuid:', fhir_immunization_id),
+                        fhir_section_immunization_entry.type = 'Immunization'
+                        then CdaImagingImmunizationToFhirImmunization(cda_immunization, fhir_immunization, fhir_patient, fhir_bundle)
+                        "ImagingHistoryImmunization";
+                } "ImagingHistoryImmunizationEntry";
+            } "ImagingHistoryImmunizationSection";
+        } "ImagingHistoryImmunizationComponent";
+
         // Fruehere Erkrankungen und Massnahmen - kodiert (subsection, LOINC 11348-0, 1.2.40.0.34.6.0.11.2.74,
         // Leitfaden 3.0.3 S. 163-167): Problem Concern Entry (1.2.40.0.34.6.0.11.3.7) -> Problem Entry
         // (1.2.40.0.34.6.0.11.3.6) -> Condition (Composition.section:history.entry:problemlist).
@@ -917,6 +939,17 @@ group CdaImagingSectionToFhirSection(source cda_section: Section, target fhir_se
             then CdaImagingSectionToFhirSection(cda_sub_section, fhir_sub_section, fhir_bundle)
             "ImagingSubSection";
     } "ImagingSubSections";
+
+    // Immunization Entry Impfung nicht angegeben (1.2.40.0.34.6.0.11.3.28, Leitfaden 3.0.3 S. 269-275) says that no
+    // vaccination was given; the stylesheet does not show it. As in the e-Impfpass map of this repo: emptyReason 'nilknown'
+    // of the (sub)section, but only if the section has no Immunization Entry (.3.1).
+    cda_section where (entry.substanceAdministration.templateId.where(root = '1.2.40.0.34.6.0.11.3.28').exists() and entry.substanceAdministration.templateId.where(root = '1.2.40.0.34.6.0.11.3.1').exists().not()) ->
+        fhir_section.emptyReason = create('CodeableConcept') as fhir_section_emptyReason,
+        fhir_section_emptyReason.coding = create('Coding') as fhir_section_emptyReason_coding,
+        fhir_section_emptyReason_coding.system = 'http://terminology.hl7.org/CodeSystem/list-empty-reason',
+        fhir_section_emptyReason_coding.code = 'nilknown',
+        fhir_section_emptyReason_coding.display = 'Nil Known'
+        "ImagingSectionEmptyReasonNoImmunization";
 } 
 
 // _________________________ Imaging Study (placeholder) _________________________
@@ -1325,6 +1358,192 @@ group CdaImagingSocialHistoryToFhirObservation(source cda_observation: CDAObserv
         fhir_social_performer.type = 'PractitionerRole'
         then CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
         "ImagingSocialPerformer";
+}
+// _________________________ Entry Level Templates: Immunizations _________________________
+
+// Immunization Entry (1.2.40.0.34.6.0.11.3.1, Leitfaden 3.0.3 S. 250-268) -> Immunization
+// Structure as in the e-Impfpass map of this repo (CdaEimpfSubstanceAdministrationToFhirImmunization) and in the profile
+// AT APS Immunization (Austrian Patient Summary R4 1.0.0): vaccineCode = PZN (eImpf_Impfstoffe), protocolApplied.targetDisease
+// = Impfziel (eImpf_ImmunizationTarget), doseNumber = Dosiskennung. meta.profile is not set: the EU imaging IG does not depend
+// on APS or IPS. Performers as PractitionerRole (function AP / OP as in the e-Impfpass map), no Provenance.
+// Not mapped: text (reference into the section text, which is carried over), informant and participant (Transcriber,
+// Verifier, Authorized Editor, Data Enterer: rules only for the e-Impfpass document classes), Immunization Billability Entry
+// (only allowed in "Update Immunisierungsstatus"), reference/externalDocument, pharm:ingredient.
+group CdaImagingImmunizationToFhirImmunization(source cda_sbadm: SubstanceAdministration, target fhir_immunization: Immunization, target fhir_patient: Patient, target fhir_bundle: Bundle) {
+    // id -> Immunization.identifier
+    cda_sbadm.id as cda_imm_id where (nullFlavor.exists().not()) ->
+        fhir_immunization.identifier as fhir_imm_identifier
+        then II(cda_imm_id, fhir_imm_identifier)
+        "ImagingImmunizationIdentifier";
+
+    // statusCode (fixed value 'completed') -> Immunization.status
+    cda_sbadm.statusCode as cda_imm_status where (code = 'completed') ->
+        fhir_immunization.status = 'completed'
+        "ImagingImmunizationStatus";
+
+    cda_sbadm ->
+        fhir_patient.id as fhir_patient_id,
+        fhir_immunization.patient = create('Reference') as fhir_imm_patient,
+        fhir_imm_patient.reference = append('urn:uuid:', fhir_patient_id),
+        fhir_imm_patient.type = 'Patient'
+        "ImagingImmunizationPatient";
+
+    // effectiveTime (day or second precision, for a Nachtrag also YYYY or YYYYMM) -> Immunization.occurrenceDateTime
+    cda_sbadm.effectiveTime as cda_imm_time where (nullFlavor.exists().not()) ->
+        fhir_immunization.occurrence = create('dateTime') as fhir_imm_occurrence
+        then TSDateTime(cda_imm_time, fhir_imm_occurrence)
+        "ImagingImmunizationOccurrence";
+
+    // routeCode (eImpf_MedikationArtAnwendung, nullFlavor NA if not known) -> Immunization.route
+    cda_sbadm.routeCode as cda_imm_route where (nullFlavor.exists().not()) ->
+        fhir_immunization.route = create('CodeableConcept') as fhir_imm_route
+        then CECodeableConcept(cda_imm_route, fhir_imm_route)
+        "ImagingImmunizationRoute";
+
+    // doseQuantity (IVL_PQ instantiated as PQ, nullFlavor UNK allowed) -> Immunization.doseQuantity
+    cda_sbadm.doseQuantity as cda_imm_dose where (nullFlavor.exists().not()) ->
+        fhir_immunization.doseQuantity as fhir_imm_dose
+        then PQQuantity(cda_imm_dose, fhir_imm_dose)
+        "ImagingImmunizationDose";
+
+    // consumable/manufacturedProduct: Vaccine Product (1.2.40.0.34.6.0.11.9.32) or Vaccine Product nicht angegeben (.9.31)
+    cda_sbadm.consumable as cda_imm_consumable then {
+        cda_imm_consumable.manufacturedProduct as cda_imm_product then {
+            cda_imm_product.manufacturedMaterial as cda_imm_material then {
+                // code: PZN from eImpf_Impfstoffe or eImpf_HistorischeImpfstoffe -> vaccineCode;
+                // nullFlavor NA (.9.31) -> data-absent-reason, nullFlavor OTH -> data-absent-reason plus the
+                // Zulassungsnummer from translation (both done by CECodeableConcept)
+                cda_imm_material.code as cda_imm_vaccine ->
+                    fhir_immunization.vaccineCode = create('CodeableConcept') as fhir_imm_vaccine
+                    then CECodeableConcept(cda_imm_vaccine, fhir_imm_vaccine)
+                    "ImagingImmunizationVaccineCode";
+
+                // lotNumberText (nullFlavor NA or UNK allowed) -> Immunization.lotNumber
+                cda_imm_material.lotNumberText where (nullFlavor.exists().not()) -> fhir_immunization.lotNumber "ImagingImmunizationLotNumber";
+            } "ImagingImmunizationMaterial";
+
+            // manufacturerOrganization -> Organization, Immunization.manufacturer
+            cda_imm_product.manufacturerOrganization as cda_imm_manufacturer ->
+                fhir_bundle.entry as fhir_bundle_entry_manufacturer,
+                fhir_bundle_entry_manufacturer.resource = create('Organization') as fhir_imm_manufacturer_org,
+                fhir_imm_manufacturer_org.id = uuid() as fhir_imm_manufacturer_id,
+                fhir_bundle_entry_manufacturer.fullUrl = append('urn:uuid:', fhir_imm_manufacturer_id),
+                fhir_immunization.manufacturer = create('Reference') as fhir_imm_manufacturer,
+                fhir_imm_manufacturer.reference = append('urn:uuid:', fhir_imm_manufacturer_id),
+                fhir_imm_manufacturer.type = 'Organization'
+                then CdaOrganizationCompilationToFhirOrganization(cda_imm_manufacturer, fhir_imm_manufacturer_org)
+                "ImagingImmunizationManufacturer";
+        } "ImagingImmunizationProduct";
+    } "ImagingImmunizationConsumable";
+
+    // performer (Performer Body - Impfende Person, .9.21) -> Immunization.performer, function AP (administering provider)
+    cda_sbadm.performer as cda_imm_performer then {
+        cda_imm_performer.assignedEntity as cda_imm_entity ->
+            fhir_bundle.entry as fhir_bundle_entry_imm_performer,
+            fhir_bundle_entry_imm_performer.resource = create('PractitionerRole') as fhir_imm_performer_role,
+            fhir_imm_performer_role.id = uuid() as fhir_imm_performer_role_id,
+            fhir_bundle_entry_imm_performer.fullUrl = append('urn:uuid:', fhir_imm_performer_role_id),
+            fhir_immunization.performer as fhir_imm_performer,
+            fhir_imm_performer.function = create('CodeableConcept') as fhir_imm_performer_function,
+            fhir_imm_performer_function.coding = create('Coding') as fhir_imm_performer_function_coding,
+            fhir_imm_performer_function_coding.system = 'http://terminology.hl7.org/CodeSystem/v2-0443',
+            fhir_imm_performer_function_coding.code = 'AP',
+            fhir_imm_performer_function_coding.display = 'Administering Provider',
+            fhir_imm_performer.actor = create('Reference') as fhir_imm_performer_actor,
+            fhir_imm_performer_actor.reference = append('urn:uuid:', fhir_imm_performer_role_id),
+            fhir_imm_performer_actor.type = 'PractitionerRole'
+            then CdaAssignedEntityToFhirPractitionerRole(cda_imm_entity, fhir_imm_performer_role, fhir_bundle)
+            "ImagingImmunizationPerformerAP";
+    } "ImagingImmunizationPerformer";
+
+    // author (Author Body - e-Impfpass, .9.8, medizinisch verantwortliche Person) -> Immunization.performer, function OP
+    cda_sbadm.author as cda_imm_author ->
+        fhir_bundle.entry as fhir_bundle_entry_imm_author,
+        fhir_bundle_entry_imm_author.resource = create('PractitionerRole') as fhir_imm_author_role,
+        fhir_imm_author_role.id = uuid() as fhir_imm_author_role_id,
+        fhir_bundle_entry_imm_author.fullUrl = append('urn:uuid:', fhir_imm_author_role_id),
+        fhir_immunization.performer as fhir_imm_author_performer,
+        fhir_imm_author_performer.function = create('CodeableConcept') as fhir_imm_author_function,
+        fhir_imm_author_function.coding = create('Coding') as fhir_imm_author_function_coding,
+        fhir_imm_author_function_coding.system = 'http://terminology.hl7.org/CodeSystem/v2-0443',
+        fhir_imm_author_function_coding.code = 'OP',
+        fhir_imm_author_function_coding.display = 'Ordering Provider',
+        fhir_imm_author_performer.actor = create('Reference') as fhir_imm_author_actor,
+        fhir_imm_author_actor.reference = append('urn:uuid:', fhir_imm_author_role_id),
+        fhir_imm_author_actor.type = 'PractitionerRole'
+        then CdaAuthorToFhirPractitionerRole(cda_imm_author, fhir_imm_author_role, fhir_bundle)
+        "ImagingImmunizationPerformerOP";
+
+    // Zusatzklassifikation (.3.168): Impfsetting (SNOMED 46224007) -> location.display as coded string and
+    // Impfprogramm (IS009) -> fundingSource, both as in the e-Impfpass map
+    cda_sbadm.entryRelationship as cda_imm_class_rel then {
+        cda_imm_class_rel.observation as cda_imm_class where (templateId.where(root = '1.2.40.0.34.6.0.11.3.168').exists() and code.where(code = '46224007').exists()) then {
+            cda_imm_class.value as cda_imm_setting then {
+                cda_imm_setting.code as cda_imm_setting_code ->
+                    fhir_immunization.location as fhir_imm_location,
+                    fhir_imm_location.display = cast(cda_imm_setting_code, 'string') as fhir_imm_location_display,
+                    fhir_imm_location_display.extension as fhir_imm_location_ext,
+                    fhir_imm_location_ext.url = 'http://hl7.org/fhir/StructureDefinition/iso21090-codedString',
+                    fhir_imm_location_ext.value = create('Coding') as fhir_imm_location_coding
+                    then CDCoding(cda_imm_setting, fhir_imm_location_coding)
+                    "ImagingImmunizationSetting";
+            } "ImagingImmunizationSettingValue";
+        } "ImagingImmunizationSettingObservation";
+
+        cda_imm_class_rel.observation as cda_imm_class where (templateId.where(root = '1.2.40.0.34.6.0.11.3.168').exists() and code.where(code = 'IS009').exists()) then {
+            cda_imm_class.value : CD as cda_imm_program ->
+                fhir_immunization.fundingSource = create('CodeableConcept') as fhir_imm_funding
+                then CDCodeableConcept(cda_imm_program, fhir_imm_funding)
+                "ImagingImmunizationFundingSource";
+        } "ImagingImmunizationProgramObservation";
+    } "ImagingImmunizationClassification";
+
+    // protocolApplied (1..* in R4): targetDisease from the Immunization Target Entry (.3.2),
+    // series and doseNumber from the Immunization Schedule Entry (.3.10)
+    cda_sbadm -> fhir_immunization.protocolApplied as fhir_imm_protocol then {
+        // entryRelationship RSON / observation code (eImpf_ImmunizationTarget) -> protocolApplied.targetDisease
+        cda_sbadm.entryRelationship as cda_imm_target_rel then {
+            cda_imm_target_rel.observation as cda_imm_target where (templateId.where(root = '1.2.40.0.34.6.0.11.3.2').exists()) then {
+                cda_imm_target.code as cda_imm_target_code ->
+                    fhir_imm_protocol.targetDisease = create('CodeableConcept') as fhir_imm_target
+                    then CECodeableConcept(cda_imm_target_code, fhir_imm_target)
+                    "ImagingImmunizationTargetDisease";
+            } "ImagingImmunizationTarget";
+        } "ImagingImmunizationTargetRelationship";
+
+        cda_sbadm.precondition as cda_imm_precondition then {
+            cda_imm_precondition.criterion as cda_imm_criterion then {
+                // criterion/code (Impfschema, eImpf_Impfschema; nullFlavor NI) -> protocolApplied.series (coded string)
+                cda_imm_criterion.code as cda_imm_schema where (nullFlavor.exists().not()) then {
+                    cda_imm_schema.code as cda_imm_schema_code ->
+                        fhir_imm_protocol.series = cast(cda_imm_schema_code, 'string') as fhir_imm_series,
+                        fhir_imm_series.extension as fhir_imm_series_ext,
+                        fhir_imm_series_ext.url = 'http://hl7.org/fhir/StructureDefinition/iso21090-codedString',
+                        fhir_imm_series_ext.value = create('Coding') as fhir_imm_series_coding
+                        then CECoding(cda_imm_schema, fhir_imm_series_coding)
+                        "ImagingImmunizationSeries";
+                } "ImagingImmunizationSchema";
+
+                // criterion/value (Dosiskennung, eImpf_Impfdosis) -> protocolApplied.doseNumberString (coded string)
+                cda_imm_criterion.value as cda_imm_dosecode where (nullFlavor.exists().not()) then {
+                    cda_imm_dosecode.code as cda_imm_dosecode_code ->
+                        fhir_imm_protocol.doseNumber = cast(cda_imm_dosecode_code, 'string') as fhir_imm_dosenumber,
+                        fhir_imm_dosenumber.extension as fhir_imm_dosenumber_ext,
+                        fhir_imm_dosenumber_ext.url = 'http://hl7.org/fhir/StructureDefinition/iso21090-codedString',
+                        fhir_imm_dosenumber_ext.value = create('Coding') as fhir_imm_dosenumber_coding
+                        then CECoding(cda_imm_dosecode, fhir_imm_dosenumber_coding)
+                        "ImagingImmunizationDoseNumber";
+                } "ImagingImmunizationDoseCode";
+
+                // nullFlavor (UNK for a Nachtrag) -> doseNumberString with data-absent-reason (doseNumber[x] is 1..1)
+                cda_imm_criterion.value as cda_imm_dosecode where (nullFlavor.exists()) ->
+                    fhir_imm_protocol.doseNumber = create('string') as fhir_imm_dosenumber,
+                    fhir_imm_dosenumber.extension as fhir_imm_dosenumber_ext
+                    then CdaNullFlavorToFhirDataAbsentReason(cda_imm_dosecode, fhir_imm_dosenumber_ext)
+                    "ImagingImmunizationDoseNumberAbsent";
+            } "ImagingImmunizationCriterion";
+        } "ImagingImmunizationPrecondition";
+    } "ImagingImmunizationProtocol";
 }
 
 // _________________________ Entry Level Templates: Pregnancies _________________________
