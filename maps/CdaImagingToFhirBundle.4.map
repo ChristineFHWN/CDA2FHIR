@@ -667,6 +667,55 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
                     } "ImagingHistoryDeviceSection";
                 } "ImagingHistoryDeviceComponent";
 
+        // Schwangerschaften - kodiert (subsection, LOINC 10162-6, 1.2.40.0.34.6.0.11.2.48, Leitfaden 3.0.3 S. 192-209)
+        // -> Observations in Composition.section:history (slice entry:vitals accepts any Observation).
+        // Structure follows the IPS 2.0.0 profiles Pregnancy Status, Pregnancy EDD and Pregnancy Outcome; the ELGA
+        // templates carry the IPS template ids. meta.profile is not set: the EU imaging IG does not depend on IPS.
+        cda_section.component as cda_history_component then {
+            cda_history_component.section as cda_pregnancy_section where (code.where(code = '10162-6' and codeSystem = '2.16.840.1.113883.6.1')) then {
+                cda_pregnancy_section.entry as cda_pregnancy_entry then {
+                    // Aktuelle Schwangerschaft Entry (1.2.40.0.34.6.0.11.3.44) -> Observation (pregnancy status)
+                    cda_pregnancy_entry.observation as cda_pregnancy where (templateId.where(root = '1.2.40.0.34.6.0.11.3.44').exists()) ->
+                        fhir_bundle.entry as fhir_bundle_entry_pregnancy,
+                        fhir_bundle_entry_pregnancy.resource = create('Observation') as fhir_pregnancy,
+                        fhir_pregnancy.id = uuid() as fhir_pregnancy_id,
+                        fhir_bundle_entry_pregnancy.fullUrl = append('urn:uuid:', fhir_pregnancy_id),
+                        fhir_section.entry = create('Reference') as fhir_section_pregnancy_entry,
+                        fhir_section_pregnancy_entry.reference = append('urn:uuid:', fhir_pregnancy_id),
+                        fhir_section_pregnancy_entry.type = 'Observation'
+                        then {
+                            cda_pregnancy then CdaImagingPregnancyStatusToFhirObservation(cda_pregnancy, fhir_pregnancy, fhir_patient, fhir_bundle) "ImagingHistoryPregnancyStatusContent";
+
+                            // Erwartetes Geburtsdatum Entry (1.2.40.0.34.6.0.11.3.45) -> own Observation, Observation.hasMember
+                            cda_pregnancy.entryRelationship as cda_pregnancy_relationship where (typeCode = 'COMP') then {
+                                cda_pregnancy_relationship.observation as cda_edd where (templateId.where(root = '1.2.40.0.34.6.0.11.3.45').exists()) ->
+                                    fhir_bundle.entry as fhir_bundle_entry_edd,
+                                    fhir_bundle_entry_edd.resource = create('Observation') as fhir_edd,
+                                    fhir_edd.id = uuid() as fhir_edd_id,
+                                    fhir_bundle_entry_edd.fullUrl = append('urn:uuid:', fhir_edd_id),
+                                    fhir_pregnancy.hasMember = create('Reference') as fhir_pregnancy_member,
+                                    fhir_pregnancy_member.reference = append('urn:uuid:', fhir_edd_id),
+                                    fhir_pregnancy_member.type = 'Observation'
+                                    then CdaImagingPregnancyEddToFhirObservation(cda_edd, fhir_edd, fhir_patient)
+                                    "ImagingHistoryPregnancyEdd";
+                            } "ImagingHistoryPregnancyRelationship";
+                        } "ImagingHistoryPregnancyStatus";
+
+                    // Bisherige Schwangerschaften Entry (1.2.40.0.34.6.0.11.3.46) -> Observation (pregnancy outcome)
+                    cda_pregnancy_entry.observation as cda_outcome where (templateId.where(root = '1.2.40.0.34.6.0.11.3.46').exists()) ->
+                        fhir_bundle.entry as fhir_bundle_entry_outcome,
+                        fhir_bundle_entry_outcome.resource = create('Observation') as fhir_outcome,
+                        fhir_outcome.id = uuid() as fhir_outcome_id,
+                        fhir_bundle_entry_outcome.fullUrl = append('urn:uuid:', fhir_outcome_id),
+                        fhir_section.entry = create('Reference') as fhir_section_outcome_entry,
+                        fhir_section_outcome_entry.reference = append('urn:uuid:', fhir_outcome_id),
+                        fhir_section_outcome_entry.type = 'Observation'
+                        then CdaImagingPregnancyOutcomeToFhirObservation(cda_outcome, fhir_outcome, fhir_patient, fhir_bundle)
+                        "ImagingHistoryPregnancyOutcome";
+                } "ImagingHistoryPregnancyEntry";
+            } "ImagingHistoryPregnancySection";
+        } "ImagingHistoryPregnancyComponent";
+
         // Fruehere Erkrankungen und Massnahmen - kodiert (subsection, LOINC 11348-0, 1.2.40.0.34.6.0.11.2.74,
         // Leitfaden 3.0.3 S. 163-167): Problem Concern Entry (1.2.40.0.34.6.0.11.3.7) -> Problem Entry
         // (1.2.40.0.34.6.0.11.3.6) -> Condition (Composition.section:history.entry:problemlist).
@@ -1079,6 +1128,131 @@ group CdaImagingDoseObservationToFhirObservation(source cda_observation: CDAObse
         fhir_observation.value = create('Quantity') as fhir_dose_value
         then PQQuantity(cda_value, fhir_dose_value)
         "ImagingDoseValue";
+}
+// _________________________ Entry Level Templates: Pregnancies _________________________
+
+// Aktuelle Schwangerschaft Entry (1.2.40.0.34.6.0.11.3.44, Leitfaden 3.0.3 S. 197-203)
+// -> Observation (structure of IPS Pregnancy Status: code LOINC 82810-3, value from ELGA_PregnancyStatus)
+// Not mapped: informant (no element in Observation).
+group CdaImagingPregnancyStatusToFhirObservation(source cda_observation: CDAObservation, target fhir_observation: Observation, target fhir_patient: Patient, target fhir_bundle: Bundle) {
+    cda_observation.statusCode as cda_status where (code = 'completed') ->
+        fhir_observation.status = 'final'
+        "ImagingPregnancyStatus";
+
+    // code (LOINC 82810-3 Pregnancy status) -> Observation.code
+    cda_observation.code as cda_code ->
+        fhir_observation.code = create('CodeableConcept') as fhir_pregnancy_code
+        then CDCodeableConcept(cda_code, fhir_pregnancy_code)
+        "ImagingPregnancyCode";
+
+    cda_observation ->
+        fhir_patient.id as fhir_patient_id,
+        fhir_observation.subject = create('Reference') as fhir_pregnancy_subject,
+        fhir_pregnancy_subject.reference = append('urn:uuid:', fhir_patient_id),
+        fhir_pregnancy_subject.type = 'Patient'
+        "ImagingPregnancySubject";
+
+    // effectiveTime/low (time of the observation) -> Observation.effectiveDateTime
+    cda_observation.effectiveTime as cda_pregnancy_time then {
+        cda_pregnancy_time.low as cda_pregnancy_low where (nullFlavor.exists().not()) ->
+            fhir_observation.effective = create('dateTime') as fhir_pregnancy_effective
+            then IVXB_TSDateTime(cda_pregnancy_low, fhir_pregnancy_effective)
+            "ImagingPregnancyEffectiveLow";
+    } "ImagingPregnancyEffective";
+
+    // value (CE, ELGA_PregnancyStatus, e.g. LOINC LA15173-0 Pregnant) -> Observation.valueCodeableConcept
+    cda_observation.value : CE as cda_value ->
+        fhir_observation.value = create('CodeableConcept') as fhir_pregnancy_value
+        then CECodeableConcept(cda_value, fhir_pregnancy_value)
+        "ImagingPregnancyValue";
+
+    // author (Author Body) -> Observation.performer (PractitionerRole)
+    cda_observation.author as cda_author ->
+        fhir_bundle.entry as fhir_bundle_entry_author,
+        fhir_bundle_entry_author.resource = create('PractitionerRole') as fhir_practitionerRole,
+        fhir_practitionerRole.id = uuid() as fhir_practitionerRole_id,
+        fhir_bundle_entry_author.fullUrl = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_observation.performer = create('Reference') as fhir_pregnancy_performer,
+        fhir_pregnancy_performer.reference = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_pregnancy_performer.type = 'PractitionerRole'
+        then CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
+        "ImagingPregnancyPerformer";
+}
+
+// Erwartetes Geburtsdatum Entry (1.2.40.0.34.6.0.11.3.45, ART-DECOR version 1.1.0+20210304)
+// -> Observation (structure of IPS Pregnancy EDD: code from ELGA_ExpectedDeliveryDateMethod, value dateTime)
+group CdaImagingPregnancyEddToFhirObservation(source cda_observation: CDAObservation, target fhir_observation: Observation, target fhir_patient: Patient) {
+    cda_observation.statusCode as cda_status where (code = 'completed') ->
+        fhir_observation.status = 'final'
+        "ImagingEddStatus";
+
+    // code (e.g. LOINC 11778-8 Delivery date estimated) -> Observation.code
+    cda_observation.code as cda_code ->
+        fhir_observation.code = create('CodeableConcept') as fhir_edd_code
+        then CDCodeableConcept(cda_code, fhir_edd_code)
+        "ImagingEddCode";
+
+    cda_observation ->
+        fhir_patient.id as fhir_patient_id,
+        fhir_observation.subject = create('Reference') as fhir_edd_subject,
+        fhir_edd_subject.reference = append('urn:uuid:', fhir_patient_id),
+        fhir_edd_subject.type = 'Patient'
+        "ImagingEddSubject";
+
+    // effectiveTime/low (date of the estimate) -> Observation.effectiveDateTime
+    cda_observation.effectiveTime as cda_edd_time then {
+        cda_edd_time.low as cda_edd_low where (nullFlavor.exists().not()) ->
+            fhir_observation.effective = create('dateTime') as fhir_edd_effective
+            then IVXB_TSDateTime(cda_edd_low, fhir_edd_effective)
+            "ImagingEddEffectiveLow";
+    } "ImagingEddEffective";
+
+    // value (TS, expected delivery date) -> Observation.valueDateTime
+    cda_observation.value : TS as cda_value ->
+        fhir_observation.value = create('dateTime') as fhir_edd_value
+        then TSDateTime(cda_value, fhir_edd_value)
+        "ImagingEddValue";
+}
+
+// Bisherige Schwangerschaften Entry (1.2.40.0.34.6.0.11.3.46, Leitfaden 3.0.3 S. 204-209)
+// -> Observation (structure of IPS Pregnancy Outcome: code from ELGA_PregnanciesSummary, value INT -> valueQuantity)
+// The template has no effectiveTime; IPS requires effective[x], so this stays empty.
+// Not mapped: informant (no element in Observation).
+group CdaImagingPregnancyOutcomeToFhirObservation(source cda_observation: CDAObservation, target fhir_observation: Observation, target fhir_patient: Patient, target fhir_bundle: Bundle) {
+    cda_observation.statusCode as cda_status where (code = 'completed') ->
+        fhir_observation.status = 'final'
+        "ImagingOutcomeStatus";
+
+    // code (e.g. LOINC 11636-8 Births.live) -> Observation.code
+    cda_observation.code as cda_code ->
+        fhir_observation.code = create('CodeableConcept') as fhir_outcome_code
+        then CDCodeableConcept(cda_code, fhir_outcome_code)
+        "ImagingOutcomeCode";
+
+    cda_observation ->
+        fhir_patient.id as fhir_patient_id,
+        fhir_observation.subject = create('Reference') as fhir_outcome_subject,
+        fhir_outcome_subject.reference = append('urn:uuid:', fhir_patient_id),
+        fhir_outcome_subject.type = 'Patient'
+        "ImagingOutcomeSubject";
+
+    // value (INT, number) -> Observation.valueQuantity (UCUM unit 1)
+    cda_observation.value : INT as cda_value ->
+        fhir_observation.value = create('Quantity') as fhir_outcome_value
+        then INTQuantity(cda_value, fhir_outcome_value)
+        "ImagingOutcomeValue";
+
+    // author (Author Body) -> Observation.performer (PractitionerRole)
+    cda_observation.author as cda_author ->
+        fhir_bundle.entry as fhir_bundle_entry_author,
+        fhir_bundle_entry_author.resource = create('PractitionerRole') as fhir_practitionerRole,
+        fhir_practitionerRole.id = uuid() as fhir_practitionerRole_id,
+        fhir_bundle_entry_author.fullUrl = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_observation.performer = create('Reference') as fhir_outcome_performer,
+        fhir_outcome_performer.reference = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_outcome_performer.type = 'PractitionerRole'
+        then CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
+        "ImagingOutcomePerformer";
 }
 
 // _________________________ Entry Level Templates: Radiopharmaceutical _________________________

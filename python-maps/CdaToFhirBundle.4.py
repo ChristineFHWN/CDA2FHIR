@@ -87629,6 +87629,58 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
                                         fhir_section_dus_entry.type_ = uri(value='DeviceUseStatement')
                                         CdaImagingMedicalDeviceToFhirDevice(cda_supply, cda_device_section, fhir_device, fhir_dus, fhir_patient)
                 for cda_history_component in cda_section.component or []:
+                    cda_pregnancy_section = cda_history_component.section
+                    if cda_pregnancy_section is not None:
+                        if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_pregnancy_section,'code') if (v1.code == '10162-6' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+                            for cda_pregnancy_entry in cda_pregnancy_section.entry or []:
+                                cda_pregnancy = cda_pregnancy_entry.observation
+                                if cda_pregnancy is not None:
+                                    if [v1 for v1 in fhirpath_utils.get(cda_pregnancy,'templateId') if v1.root == '1.2.40.0.34.6.0.11.3.44']:
+                                        fhir_bundle_entry_pregnancy = malac.models.fhir.r4.Bundle_Entry()
+                                        fhir_bundle.entry.append(fhir_bundle_entry_pregnancy)
+                                        fhir_pregnancy = malac.models.fhir.r4.Observation()
+                                        fhir_bundle_entry_pregnancy.resource = malac.models.fhir.r4.ResourceContainer(Observation=fhir_pregnancy)
+                                        fhir_pregnancy_id = string(value=str(uuid.uuid4()))
+                                        fhir_pregnancy.id = fhir_pregnancy_id
+                                        fhir_bundle_entry_pregnancy.fullUrl = uri(value=('urn:uuid:' + fhir_pregnancy_id.value))
+                                        fhir_section_pregnancy_entry = malac.models.fhir.r4.Reference()
+                                        fhir_section.entry.append(fhir_section_pregnancy_entry)
+                                        fhir_section_pregnancy_entry.reference = string(value=('urn:uuid:' + fhir_pregnancy_id.value))
+                                        fhir_section_pregnancy_entry.type_ = uri(value='Observation')
+                                        CdaImagingPregnancyStatusToFhirObservation(cda_pregnancy, fhir_pregnancy, fhir_patient, fhir_bundle)
+                                        for cda_pregnancy_relationship in cda_pregnancy.entryRelationship or []:
+                                            if cda_pregnancy_relationship.typeCode == 'COMP':
+                                                cda_edd = cda_pregnancy_relationship.observation
+                                                if cda_edd is not None:
+                                                    if [v1 for v1 in fhirpath_utils.get(cda_edd,'templateId') if v1.root == '1.2.40.0.34.6.0.11.3.45']:
+                                                        fhir_bundle_entry_edd = malac.models.fhir.r4.Bundle_Entry()
+                                                        fhir_bundle.entry.append(fhir_bundle_entry_edd)
+                                                        fhir_edd = malac.models.fhir.r4.Observation()
+                                                        fhir_bundle_entry_edd.resource = malac.models.fhir.r4.ResourceContainer(Observation=fhir_edd)
+                                                        fhir_edd_id = string(value=str(uuid.uuid4()))
+                                                        fhir_edd.id = fhir_edd_id
+                                                        fhir_bundle_entry_edd.fullUrl = uri(value=('urn:uuid:' + fhir_edd_id.value))
+                                                        fhir_pregnancy_member = malac.models.fhir.r4.Reference()
+                                                        fhir_pregnancy.hasMember.append(fhir_pregnancy_member)
+                                                        fhir_pregnancy_member.reference = string(value=('urn:uuid:' + fhir_edd_id.value))
+                                                        fhir_pregnancy_member.type_ = uri(value='Observation')
+                                                        CdaImagingPregnancyEddToFhirObservation(cda_edd, fhir_edd, fhir_patient)
+                                cda_outcome = cda_pregnancy_entry.observation
+                                if cda_outcome is not None:
+                                    if [v1 for v1 in fhirpath_utils.get(cda_outcome,'templateId') if v1.root == '1.2.40.0.34.6.0.11.3.46']:
+                                        fhir_bundle_entry_outcome = malac.models.fhir.r4.Bundle_Entry()
+                                        fhir_bundle.entry.append(fhir_bundle_entry_outcome)
+                                        fhir_outcome = malac.models.fhir.r4.Observation()
+                                        fhir_bundle_entry_outcome.resource = malac.models.fhir.r4.ResourceContainer(Observation=fhir_outcome)
+                                        fhir_outcome_id = string(value=str(uuid.uuid4()))
+                                        fhir_outcome.id = fhir_outcome_id
+                                        fhir_bundle_entry_outcome.fullUrl = uri(value=('urn:uuid:' + fhir_outcome_id.value))
+                                        fhir_section_outcome_entry = malac.models.fhir.r4.Reference()
+                                        fhir_section.entry.append(fhir_section_outcome_entry)
+                                        fhir_section_outcome_entry.reference = string(value=('urn:uuid:' + fhir_outcome_id.value))
+                                        fhir_section_outcome_entry.type_ = uri(value='Observation')
+                                        CdaImagingPregnancyOutcomeToFhirObservation(cda_outcome, fhir_outcome, fhir_patient, fhir_bundle)
+                for cda_history_component in cda_section.component or []:
                     cda_problem_section = cda_history_component.section
                     if cda_problem_section is not None:
                         if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_problem_section,'code') if (v1.code == '11348-0' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
@@ -88005,6 +88057,117 @@ def CdaImagingDoseObservationToFhirObservation(cda_observation, fhir_observation
             fhir_dose_value = malac.models.fhir.r4.Quantity()
             fhir_observation.valueQuantity = fhir_dose_value
             PQQuantity(cda_value, fhir_dose_value)
+
+def CdaImagingPregnancyStatusToFhirObservation(cda_observation, fhir_observation, fhir_patient, fhir_bundle):
+    cda_status = cda_observation.statusCode
+    if cda_status is not None:
+        if cda_status.code == 'completed':
+            fhir_observation.status = string(value='final')
+    cda_code = cda_observation.code
+    if cda_code is not None:
+        fhir_pregnancy_code = malac.models.fhir.r4.CodeableConcept()
+        fhir_observation.code = fhir_pregnancy_code
+        CDCodeableConcept(cda_code, fhir_pregnancy_code)
+    if fhir_patient.id is None:
+        fhir_patient.id = malac.models.fhir.r4.string()
+    fhir_patient_id = fhir_patient.id
+    fhir_pregnancy_subject = malac.models.fhir.r4.Reference()
+    fhir_observation.subject = fhir_pregnancy_subject
+    fhir_pregnancy_subject.reference = string(value=('urn:uuid:' + fhir_patient_id.value))
+    fhir_pregnancy_subject.type_ = uri(value='Patient')
+    cda_pregnancy_time = cda_observation.effectiveTime
+    if cda_pregnancy_time is not None:
+        cda_pregnancy_low = cda_pregnancy_time.low
+        if cda_pregnancy_low is not None:
+            if cda_pregnancy_low.nullFlavor is None:
+                fhir_pregnancy_effective = malac.models.fhir.r4.dateTime()
+                fhir_observation.effectiveDateTime = fhir_pregnancy_effective
+                IVXB_TSDateTime(cda_pregnancy_low, fhir_pregnancy_effective)
+    for cda_value in cda_observation.value or []:
+        if type(cda_value) is malac.models.cda.at_ext.CE:
+            fhir_pregnancy_value = malac.models.fhir.r4.CodeableConcept()
+            fhir_observation.valueCodeableConcept = fhir_pregnancy_value
+            CECodeableConcept(cda_value, fhir_pregnancy_value)
+    for cda_author in cda_observation.author or []:
+        fhir_bundle_entry_author = malac.models.fhir.r4.Bundle_Entry()
+        fhir_bundle.entry.append(fhir_bundle_entry_author)
+        fhir_practitionerRole = malac.models.fhir.r4.PractitionerRole()
+        fhir_bundle_entry_author.resource = malac.models.fhir.r4.ResourceContainer(PractitionerRole=fhir_practitionerRole)
+        fhir_practitionerRole_id = string(value=str(uuid.uuid4()))
+        fhir_practitionerRole.id = fhir_practitionerRole_id
+        fhir_bundle_entry_author.fullUrl = uri(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_pregnancy_performer = malac.models.fhir.r4.Reference()
+        fhir_observation.performer.append(fhir_pregnancy_performer)
+        fhir_pregnancy_performer.reference = string(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_pregnancy_performer.type_ = uri(value='PractitionerRole')
+        CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
+
+def CdaImagingPregnancyEddToFhirObservation(cda_observation, fhir_observation, fhir_patient):
+    cda_status = cda_observation.statusCode
+    if cda_status is not None:
+        if cda_status.code == 'completed':
+            fhir_observation.status = string(value='final')
+    cda_code = cda_observation.code
+    if cda_code is not None:
+        fhir_edd_code = malac.models.fhir.r4.CodeableConcept()
+        fhir_observation.code = fhir_edd_code
+        CDCodeableConcept(cda_code, fhir_edd_code)
+    if fhir_patient.id is None:
+        fhir_patient.id = malac.models.fhir.r4.string()
+    fhir_patient_id = fhir_patient.id
+    fhir_edd_subject = malac.models.fhir.r4.Reference()
+    fhir_observation.subject = fhir_edd_subject
+    fhir_edd_subject.reference = string(value=('urn:uuid:' + fhir_patient_id.value))
+    fhir_edd_subject.type_ = uri(value='Patient')
+    cda_edd_time = cda_observation.effectiveTime
+    if cda_edd_time is not None:
+        cda_edd_low = cda_edd_time.low
+        if cda_edd_low is not None:
+            if cda_edd_low.nullFlavor is None:
+                fhir_edd_effective = malac.models.fhir.r4.dateTime()
+                fhir_observation.effectiveDateTime = fhir_edd_effective
+                IVXB_TSDateTime(cda_edd_low, fhir_edd_effective)
+    for cda_value in cda_observation.value or []:
+        if type(cda_value) is malac.models.cda.at_ext.TS:
+            fhir_edd_value = malac.models.fhir.r4.dateTime()
+            fhir_observation.valueDateTime = fhir_edd_value
+            TSDateTime(cda_value, fhir_edd_value)
+
+def CdaImagingPregnancyOutcomeToFhirObservation(cda_observation, fhir_observation, fhir_patient, fhir_bundle):
+    cda_status = cda_observation.statusCode
+    if cda_status is not None:
+        if cda_status.code == 'completed':
+            fhir_observation.status = string(value='final')
+    cda_code = cda_observation.code
+    if cda_code is not None:
+        fhir_outcome_code = malac.models.fhir.r4.CodeableConcept()
+        fhir_observation.code = fhir_outcome_code
+        CDCodeableConcept(cda_code, fhir_outcome_code)
+    if fhir_patient.id is None:
+        fhir_patient.id = malac.models.fhir.r4.string()
+    fhir_patient_id = fhir_patient.id
+    fhir_outcome_subject = malac.models.fhir.r4.Reference()
+    fhir_observation.subject = fhir_outcome_subject
+    fhir_outcome_subject.reference = string(value=('urn:uuid:' + fhir_patient_id.value))
+    fhir_outcome_subject.type_ = uri(value='Patient')
+    for cda_value in cda_observation.value or []:
+        if type(cda_value) is malac.models.cda.at_ext.INT:
+            fhir_outcome_value = malac.models.fhir.r4.Quantity()
+            fhir_observation.valueQuantity = fhir_outcome_value
+            INTQuantity(cda_value, fhir_outcome_value)
+    for cda_author in cda_observation.author or []:
+        fhir_bundle_entry_author = malac.models.fhir.r4.Bundle_Entry()
+        fhir_bundle.entry.append(fhir_bundle_entry_author)
+        fhir_practitionerRole = malac.models.fhir.r4.PractitionerRole()
+        fhir_bundle_entry_author.resource = malac.models.fhir.r4.ResourceContainer(PractitionerRole=fhir_practitionerRole)
+        fhir_practitionerRole_id = string(value=str(uuid.uuid4()))
+        fhir_practitionerRole.id = fhir_practitionerRole_id
+        fhir_bundle_entry_author.fullUrl = uri(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_outcome_performer = malac.models.fhir.r4.Reference()
+        fhir_observation.performer.append(fhir_outcome_performer)
+        fhir_outcome_performer.reference = string(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_outcome_performer.type_ = uri(value='PractitionerRole')
+        CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
 
 def CdaImagingRadiopharmaceuticalToFhirObservation(cda_observation, fhir_observation, fhir_patient, fhir_bundle):
     cda_status = cda_observation.statusCode
