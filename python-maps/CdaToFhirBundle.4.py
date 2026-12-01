@@ -87721,6 +87721,26 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
                                         fhir_section_immunization_entry.type_ = uri(value='Immunization')
                                         CdaImagingImmunizationToFhirImmunization(cda_immunization, fhir_immunization, fhir_patient, fhir_bundle)
                 for cda_history_component in cda_section.component or []:
+                    cda_functional_section = cda_history_component.section
+                    if cda_functional_section is not None:
+                        if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_functional_section,'code') if (v1.code == '47420-5' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+                            for cda_functional_entry in cda_functional_section.entry or []:
+                                cda_functional = cda_functional_entry.observation
+                                if cda_functional is not None:
+                                    if [v1 for v1 in fhirpath_utils.get(cda_functional,'templateId') if v1.root == '1.2.40.0.34.6.0.11.3.47']:
+                                        fhir_bundle_entry_functional = malac.models.fhir.r4.Bundle_Entry()
+                                        fhir_bundle.entry.append(fhir_bundle_entry_functional)
+                                        fhir_functional = malac.models.fhir.r4.Condition()
+                                        fhir_bundle_entry_functional.resource = malac.models.fhir.r4.ResourceContainer(Condition=fhir_functional)
+                                        fhir_functional_id = string(value=str(uuid.uuid4()))
+                                        fhir_functional.id = fhir_functional_id
+                                        fhir_bundle_entry_functional.fullUrl = uri(value=('urn:uuid:' + fhir_functional_id.value))
+                                        fhir_section_functional_entry = malac.models.fhir.r4.Reference()
+                                        fhir_section.entry.append(fhir_section_functional_entry)
+                                        fhir_section_functional_entry.reference = string(value=('urn:uuid:' + fhir_functional_id.value))
+                                        fhir_section_functional_entry.type_ = uri(value='Condition')
+                                        CdaImagingFunctionalStatusToFhirCondition(cda_functional, cda_functional_section, fhir_functional, fhir_patient, fhir_bundle)
+                for cda_history_component in cda_section.component or []:
                     cda_problem_section = cda_history_component.section
                     if cda_problem_section is not None:
                         if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_problem_section,'code') if (v1.code == '11348-0' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
@@ -88274,6 +88294,110 @@ def CdaImagingSocialHistoryToFhirObservation(cda_observation, fhir_observation, 
         fhir_observation.performer.append(fhir_social_performer)
         fhir_social_performer.reference = string(value=('urn:uuid:' + fhir_practitionerRole_id.value))
         fhir_social_performer.type_ = uri(value='PractitionerRole')
+        CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
+
+def CdaImagingFunctionalStatusToFhirCondition(cda_observation, cda_section, fhir_condition, fhir_patient, fhir_bundle):
+    for cda_fs_id in cda_observation.id or []:
+        if cda_fs_id.nullFlavor is None:
+            fhir_fs_identifier = malac.models.fhir.r4.Identifier()
+            fhir_condition.identifier.append(fhir_fs_identifier)
+            II(cda_fs_id, fhir_fs_identifier)
+    fhir_fs_category = malac.models.fhir.r4.CodeableConcept()
+    fhir_condition.category.append(fhir_fs_category)
+    fhir_fs_category_coding = malac.models.fhir.r4.Coding()
+    fhir_fs_category.coding.append(fhir_fs_category_coding)
+    fhir_fs_category_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/condition-category')
+    fhir_fs_category_coding.code = string(value='problem-list-item')
+    for cda_fs_value in cda_observation.value or []:
+        if type(cda_fs_value) is malac.models.cda.at_ext.CD:
+            if cda_fs_value.nullFlavor is None:
+                fhir_fs_code = malac.models.fhir.r4.CodeableConcept()
+                fhir_condition.code = fhir_fs_code
+                CDCodeableConcept(cda_fs_value, fhir_fs_code)
+    for cda_fs_value in cda_observation.value or []:
+        if type(cda_fs_value) is malac.models.cda.at_ext.CD:
+            if cda_fs_value.nullFlavor is not None:
+                fhir_fs_code = malac.models.fhir.r4.CodeableConcept()
+                fhir_condition.code = fhir_fs_code
+                for cda_fs_translation in cda_fs_value.translation or []:
+                    fhir_fs_coding = malac.models.fhir.r4.Coding()
+                    fhir_fs_code.coding.append(fhir_fs_coding)
+                    CDCoding(cda_fs_translation, fhir_fs_coding)
+                cda_fs_original_text = cda_fs_value.originalText
+                if cda_fs_original_text is not None:
+                    cda_fs_original_reference = cda_fs_original_text.reference
+                    if cda_fs_original_reference is not None:
+                        cda_section_text = cda_section.text
+                        if cda_section_text is not None:
+                            cda_reference_value = cda_fs_original_reference.value
+                            if cda_reference_value is not None:
+                                fhir_narrative = malac.models.fhir.r4.Narrative()
+                                fhir_narrative_div = utils.strucdoctext2html(malac.models.fhir.r4, cda_section_text)
+                                fhir_narrative.div = fhir_narrative_div
+                                fhir_string = malac.models.fhir.r4.string()
+                                fhir_string = string(value=str(fhir_narrative_div))
+                                cda_reference_value_found = cda_fs_original_reference.value
+                                if cda_reference_value_found is not None:
+                                    if fhirpath.single(fhirpath_utils.contains(fhir_string, fhirpath_utils.add(['id="'], fhirpath_utils.substring(cda_reference_value,[1],[]), ['"']))):
+                                        fhir_substring_01 = malac.models.fhir.r4.string()
+                                        fhir_substring_01 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_string,fhirpath_utils.indexof(fhir_string, fhirpath_utils.substring(cda_reference_value,[1],[])),[])))
+                                        fhir_substring_02 = malac.models.fhir.r4.string()
+                                        fhir_substring_02 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_substring_01,fhirpath_utils.add(fhirpath_utils.indexof(fhir_substring_01, ['>']), [1]),[])))
+                                        fhir_fs_code.text = string(value=str(fhirpath.single([v2 for v1 in fhirpath_utils.substring(fhir_substring_02,[0],fhirpath_utils.indexof(fhir_substring_02, ['<'])) for v2 in fhirpath_utils.replaceMatches(v1, ['^\\s+|\\s+$'], [''])])))
+    if fhir_patient.id is None:
+        fhir_patient.id = malac.models.fhir.r4.string()
+    fhir_patient_id = fhir_patient.id
+    fhir_fs_subject = malac.models.fhir.r4.Reference()
+    fhir_condition.subject = fhir_fs_subject
+    fhir_fs_subject.reference = string(value=('urn:uuid:' + fhir_patient_id.value))
+    fhir_fs_subject.type_ = uri(value='Patient')
+    cda_fs_time = cda_observation.effectiveTime
+    if cda_fs_time is not None:
+        cda_fs_low = cda_fs_time.low
+        if cda_fs_low is not None:
+            if cda_fs_low.nullFlavor is None:
+                fhir_fs_onset = malac.models.fhir.r4.dateTime()
+                fhir_condition.onsetDateTime = fhir_fs_onset
+                IVXB_TSDateTime(cda_fs_low, fhir_fs_onset)
+        cda_fs_high = cda_fs_time.high
+        if cda_fs_high is not None:
+            if cda_fs_high.nullFlavor is None:
+                fhir_fs_abatement = malac.models.fhir.r4.dateTime()
+                fhir_condition.abatementDateTime = fhir_fs_abatement
+                IVXB_TSDateTime(cda_fs_high, fhir_fs_abatement)
+    if not fhirpath_utils.get(cda_observation,'effectiveTime','high'):
+        fhir_fs_clinical = malac.models.fhir.r4.CodeableConcept()
+        fhir_condition.clinicalStatus = fhir_fs_clinical
+        fhir_fs_clinical_coding = malac.models.fhir.r4.Coding()
+        fhir_fs_clinical.coding.append(fhir_fs_clinical_coding)
+        fhir_fs_clinical_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/condition-clinical')
+        fhir_fs_clinical_coding.code = string(value='active')
+    if fhirpath_utils.get(cda_observation,'effectiveTime','high'):
+        fhir_fs_clinical = malac.models.fhir.r4.CodeableConcept()
+        fhir_condition.clinicalStatus = fhir_fs_clinical
+        fhir_fs_clinical_coding = malac.models.fhir.r4.Coding()
+        fhir_fs_clinical.coding.append(fhir_fs_clinical_coding)
+        fhir_fs_clinical_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/condition-clinical')
+        fhir_fs_clinical_coding.code = string(value='resolved')
+    if fhirpath.single(fhirpath_utils.equals(fhirpath_utils.get(cda_observation,'negationInd'), '==', [True])):
+        fhir_fs_verification = malac.models.fhir.r4.CodeableConcept()
+        fhir_condition.verificationStatus = fhir_fs_verification
+        fhir_fs_verification_coding = malac.models.fhir.r4.Coding()
+        fhir_fs_verification.coding.append(fhir_fs_verification_coding)
+        fhir_fs_verification_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/condition-ver-status')
+        fhir_fs_verification_coding.code = string(value='refuted')
+    for cda_author in cda_observation.author or []:
+        fhir_bundle_entry_author = malac.models.fhir.r4.Bundle_Entry()
+        fhir_bundle.entry.append(fhir_bundle_entry_author)
+        fhir_practitionerRole = malac.models.fhir.r4.PractitionerRole()
+        fhir_bundle_entry_author.resource = malac.models.fhir.r4.ResourceContainer(PractitionerRole=fhir_practitionerRole)
+        fhir_practitionerRole_id = string(value=str(uuid.uuid4()))
+        fhir_practitionerRole.id = fhir_practitionerRole_id
+        fhir_bundle_entry_author.fullUrl = uri(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_fs_recorder = malac.models.fhir.r4.Reference()
+        fhir_condition.recorder = fhir_fs_recorder
+        fhir_fs_recorder.reference = string(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_fs_recorder.type_ = uri(value='PractitionerRole')
         CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
 
 def CdaImagingImmunizationToFhirImmunization(cda_sbadm, fhir_immunization, fhir_patient, fhir_bundle):
