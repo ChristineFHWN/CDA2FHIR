@@ -609,7 +609,7 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
                 // (slice entry:finding) and DiagnosticReport.result.
                 // v2: Mammography Observation 1.2.40.0.34.11.5.3.1 (BI-RADS, LOINC 36625-2, Leitfaden 2.06.2 S. 53-56).
                 // v3: Klassifikation Entry 1.2.40.0.34.6.0.11.3.182 (code from RADS_DiagnosticImagingScales, value e.g. from
-                // RADS_BreastImaging, SNOMED CT, Leitfaden 3.0.3 S. 355-358). It specialises the v2 template and should carry both ids.
+                // RADS_BreastImaging, SNOMED CT, Leitfaden 3.0.3 S. 355-359). It specialises the v2 template and should carry both ids.
                 // Not mapped: the Text Observation 1.2.40.0.34.11.5.3.2 (DCM 121071 Finding). Its value is only a reference
                 // into the section text (S. 55), which is already carried over as Composition.section.text.
                 cda_section.entry as cda_entry then {
@@ -989,6 +989,19 @@ group CdaImagingDoseToFhirObservationLinked(source cda: ClinicalDocument, target
                             fhir_observation_partof.type = 'Procedure'
                             then CdaImagingDoseObservationToFhirObservation(cda_observation, fhir_observation, fhir_patient)
                             "ImagingDoseObservationLinked";
+                            
+                        // Radiopharmakon Entry (v3) -> Observation, linked to this Procedure
+                        cda_entry.observation as cda_radiopharm where (templateId.where(root = '1.2.40.0.34.6.0.11.3.184').exists()) ->
+                            fhir_bundle.entry as fhir_bundle_entry_radiopharm,
+                            fhir_bundle_entry_radiopharm.resource = create('Observation') as fhir_radiopharm,
+                            fhir_radiopharm.id = uuid() as fhir_radiopharm_id,
+                            fhir_bundle_entry_radiopharm.fullUrl = append('urn:uuid:', fhir_radiopharm_id),
+                            fhir_procedure.id as fhir_procedure_id,
+                            fhir_radiopharm.partOf = create('Reference') as fhir_radiopharm_partof,
+                            fhir_radiopharm_partof.reference = append('urn:uuid:', fhir_procedure_id),
+                            fhir_radiopharm_partof.type = 'Procedure'
+                            then CdaImagingRadiopharmaceuticalToFhirObservation(cda_radiopharm, fhir_radiopharm, fhir_patient, fhir_bundle)
+                            "ImagingRadiopharmObservationLinked";
                     } "ImagingDoseEntryLinked";
                 } "ImagingDoseSectionLinked";
             } "ImagingDoseBodyComponentLinked";
@@ -1010,6 +1023,15 @@ group CdaImagingDoseToFhirObservationUnlinked(source cda: ClinicalDocument, targ
                             fhir_bundle_entry_dose.fullUrl = append('urn:uuid:', fhir_observation_id)
                             then CdaImagingDoseObservationToFhirObservation(cda_observation, fhir_observation, fhir_patient)
                             "ImagingDoseObservationUnlinked";
+
+                        // Radiopharmakon Entry (v3) -> Observation without partOf
+                        cda_entry.observation as cda_radiopharm where (templateId.where(root = '1.2.40.0.34.6.0.11.3.184').exists()) ->
+                            fhir_bundle.entry as fhir_bundle_entry_radiopharm,
+                            fhir_bundle_entry_radiopharm.resource = create('Observation') as fhir_radiopharm,
+                            fhir_radiopharm.id = uuid() as fhir_radiopharm_id,
+                            fhir_bundle_entry_radiopharm.fullUrl = append('urn:uuid:', fhir_radiopharm_id)
+                            then CdaImagingRadiopharmaceuticalToFhirObservation(cda_radiopharm, fhir_radiopharm, fhir_patient, fhir_bundle)
+                            "ImagingRadiopharmObservationUnlinked";
                     } "ImagingDoseEntryUnlinked";
                 } "ImagingDoseSectionUnlinked";
             } "ImagingDoseBodyComponentUnlinked";
@@ -1059,12 +1081,85 @@ group CdaImagingDoseObservationToFhirObservation(source cda_observation: CDAObse
         "ImagingDoseValue";
 }
 
+// _________________________ Entry Level Templates: Radiopharmaceutical _________________________
+
+// Radiopharmakon Entry (1.2.40.0.34.6.0.11.3.184, Leitfaden 3.0.3 S. 340-343), specialisation of the Strahlenexposition
+// Entry: code = radiopharmaceutical (ELGA_Radiopharmaceuticals, SNOMED CT), value = administered activity (PQ, e.g. MBq).
+// -> Observation in the pattern of the HL7 Radiation Dose Summary IG: Observation.code DCM 113507 Administered activity
+// with the activity as valueQuantity, the radiopharmaceutical as component (SCT 349358000 Radiopharmaceutical agent).
+// Plain Observation for the same reasons as the radiation dose (see above).
+// Not mapped: informant (Informant Body). Observation has no element for it.
+group CdaImagingRadiopharmaceuticalToFhirObservation(source cda_observation: CDAObservation, target fhir_observation: Observation, target fhir_patient: Patient, target fhir_bundle: Bundle) {
+    // statusCode (fixed value completed) -> status final
+    cda_observation.statusCode as cda_status where (code = 'completed') ->
+        fhir_observation.status = 'final'
+        "ImagingRadiopharmStatus";
+
+    // Observation.category: imaging
+    cda_observation ->
+        fhir_observation.category = create('CodeableConcept') as fhir_radiopharm_category,
+        fhir_radiopharm_category.coding = create('Coding') as fhir_radiopharm_category_coding,
+        fhir_radiopharm_category_coding.system = 'http://terminology.hl7.org/CodeSystem/observation-category',
+        fhir_radiopharm_category_coding.code = 'imaging'
+        "ImagingRadiopharmCategory";
+
+    // Observation.code: DCM 113507 Administered activity (same code system URI as the DCM codes from the CDA)
+    cda_observation ->
+        fhir_observation.code = create('CodeableConcept') as fhir_radiopharm_code,
+        fhir_radiopharm_code.coding = create('Coding') as fhir_radiopharm_code_coding,
+        fhir_radiopharm_code_coding.system = 'https://termgit.elga.gv.at/CodeSystem/dcm',
+        fhir_radiopharm_code_coding.code = '113507',
+        fhir_radiopharm_code_coding.display = 'Administered activity'
+        "ImagingRadiopharmCode";
+
+    // code (radiopharmaceutical, SNOMED CT) -> Observation.component (SCT 349358000 Radiopharmaceutical agent)
+    cda_observation.code as cda_code ->
+        fhir_observation.component as fhir_radiopharm_component,
+        fhir_radiopharm_component.code = create('CodeableConcept') as fhir_radiopharm_component_code,
+        fhir_radiopharm_component_code.coding = create('Coding') as fhir_radiopharm_component_coding,
+        fhir_radiopharm_component_coding.system = 'http://snomed.info/sct',
+        fhir_radiopharm_component_coding.code = '349358000',
+        fhir_radiopharm_component_coding.display = 'Radiopharmaceutical agent',
+        fhir_radiopharm_component.value = create('CodeableConcept') as fhir_radiopharm_component_value
+        then CDCodeableConcept(cda_code, fhir_radiopharm_component_value)
+        "ImagingRadiopharmAgent";
+
+    cda_observation ->
+        fhir_patient.id as fhir_patient_id,
+        fhir_observation.subject = create('Reference') as fhir_radiopharm_subject,
+        fhir_radiopharm_subject.reference = append('urn:uuid:', fhir_patient_id),
+        fhir_radiopharm_subject.type = 'Patient'
+        "ImagingRadiopharmSubject";
+
+    cda_observation.effectiveTime as cda_effectiveTime ->
+        fhir_observation.effective = create('dateTime') as fhir_radiopharm_effective
+        then TSDateTime(cda_effectiveTime, fhir_radiopharm_effective)
+        "ImagingRadiopharmEffective";
+
+    // value (PQ, administered activity) -> Observation.valueQuantity (UCUM)
+    cda_observation.value : PQ as cda_value ->
+        fhir_observation.value = create('Quantity') as fhir_radiopharm_value
+        then PQQuantity(cda_value, fhir_radiopharm_value)
+        "ImagingRadiopharmValue";
+
+    // author (Author Body) -> Observation.performer (PractitionerRole, as for the classification)
+    cda_observation.author as cda_author ->
+        fhir_bundle.entry as fhir_bundle_entry_author,
+        fhir_bundle_entry_author.resource = create('PractitionerRole') as fhir_practitionerRole,
+        fhir_practitionerRole.id = uuid() as fhir_practitionerRole_id,
+        fhir_bundle_entry_author.fullUrl = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_observation.performer = create('Reference') as fhir_radiopharm_performer,
+        fhir_radiopharm_performer.reference = append('urn:uuid:', fhir_practitionerRole_id),
+        fhir_radiopharm_performer.type = 'PractitionerRole'
+        then CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
+        "ImagingRadiopharmPerformer";
+}
 
 // _________________________ Entry Level Templates: Classification _________________________
 
 // v2 Mammography Observation (1.2.40.0.34.11.5.3.1, Leitfaden 2.06.2 S. 55-56): BI-RADS, value CD from
 // ELGA_MammogramAssessment (1.2.40.0.34.5.49). v3 Klassifikation Entry (1.2.40.0.34.6.0.11.3.182, Leitfaden 3.0.3
-// S. 355-358): code from RADS_DiagnosticImagingScales, value from the matching RADS value set (SNOMED CT).
+// S. 355-359): code from RADS_DiagnosticImagingScales, value from the matching RADS value set (SNOMED CT).
 // -> Observation (ObservationFindingEuImaging)
 // Not mapped: informant (v3, Informant Body). Observation has no element for it.
 group CdaImagingClassificationToFhirObservation(source cda_observation: CDAObservation, target fhir_observation: Observation, target fhir_patient: Patient, target fhir_bundle: Bundle) {

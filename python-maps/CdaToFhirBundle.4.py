@@ -87920,6 +87920,24 @@ def CdaImagingDoseToFhirObservationLinked(cda, fhir_bundle, fhir_patient, fhir_p
                                     fhir_observation_partof.reference = string(value=('urn:uuid:' + fhir_procedure_id.value))
                                     fhir_observation_partof.type_ = uri(value='Procedure')
                                     CdaImagingDoseObservationToFhirObservation(cda_observation, fhir_observation, fhir_patient)
+                            cda_radiopharm = cda_entry.observation
+                            if cda_radiopharm is not None:
+                                if [v1 for v1 in fhirpath_utils.get(cda_radiopharm,'templateId') if v1.root == '1.2.40.0.34.6.0.11.3.184']:
+                                    fhir_bundle_entry_radiopharm = malac.models.fhir.r4.Bundle_Entry()
+                                    fhir_bundle.entry.append(fhir_bundle_entry_radiopharm)
+                                    fhir_radiopharm = malac.models.fhir.r4.Observation()
+                                    fhir_bundle_entry_radiopharm.resource = malac.models.fhir.r4.ResourceContainer(Observation=fhir_radiopharm)
+                                    fhir_radiopharm_id = string(value=str(uuid.uuid4()))
+                                    fhir_radiopharm.id = fhir_radiopharm_id
+                                    fhir_bundle_entry_radiopharm.fullUrl = uri(value=('urn:uuid:' + fhir_radiopharm_id.value))
+                                    if fhir_procedure.id is None:
+                                        fhir_procedure.id = malac.models.fhir.r4.string()
+                                    fhir_procedure_id = fhir_procedure.id
+                                    fhir_radiopharm_partof = malac.models.fhir.r4.Reference()
+                                    fhir_radiopharm.partOf.append(fhir_radiopharm_partof)
+                                    fhir_radiopharm_partof.reference = string(value=('urn:uuid:' + fhir_procedure_id.value))
+                                    fhir_radiopharm_partof.type_ = uri(value='Procedure')
+                                    CdaImagingRadiopharmaceuticalToFhirObservation(cda_radiopharm, fhir_radiopharm, fhir_patient, fhir_bundle)
 
 def CdaImagingDoseToFhirObservationUnlinked(cda, fhir_bundle, fhir_patient):
     cda_component = cda.component
@@ -87942,6 +87960,17 @@ def CdaImagingDoseToFhirObservationUnlinked(cda, fhir_bundle, fhir_patient):
                                     fhir_observation.id = fhir_observation_id
                                     fhir_bundle_entry_dose.fullUrl = uri(value=('urn:uuid:' + fhir_observation_id.value))
                                     CdaImagingDoseObservationToFhirObservation(cda_observation, fhir_observation, fhir_patient)
+                            cda_radiopharm = cda_entry.observation
+                            if cda_radiopharm is not None:
+                                if [v1 for v1 in fhirpath_utils.get(cda_radiopharm,'templateId') if v1.root == '1.2.40.0.34.6.0.11.3.184']:
+                                    fhir_bundle_entry_radiopharm = malac.models.fhir.r4.Bundle_Entry()
+                                    fhir_bundle.entry.append(fhir_bundle_entry_radiopharm)
+                                    fhir_radiopharm = malac.models.fhir.r4.Observation()
+                                    fhir_bundle_entry_radiopharm.resource = malac.models.fhir.r4.ResourceContainer(Observation=fhir_radiopharm)
+                                    fhir_radiopharm_id = string(value=str(uuid.uuid4()))
+                                    fhir_radiopharm.id = fhir_radiopharm_id
+                                    fhir_bundle_entry_radiopharm.fullUrl = uri(value=('urn:uuid:' + fhir_radiopharm_id.value))
+                                    CdaImagingRadiopharmaceuticalToFhirObservation(cda_radiopharm, fhir_radiopharm, fhir_patient, fhir_bundle)
 
 def CdaImagingDoseObservationToFhirObservation(cda_observation, fhir_observation, fhir_patient):
     cda_status = cda_observation.statusCode
@@ -87976,6 +88005,69 @@ def CdaImagingDoseObservationToFhirObservation(cda_observation, fhir_observation
             fhir_dose_value = malac.models.fhir.r4.Quantity()
             fhir_observation.valueQuantity = fhir_dose_value
             PQQuantity(cda_value, fhir_dose_value)
+
+def CdaImagingRadiopharmaceuticalToFhirObservation(cda_observation, fhir_observation, fhir_patient, fhir_bundle):
+    cda_status = cda_observation.statusCode
+    if cda_status is not None:
+        if cda_status.code == 'completed':
+            fhir_observation.status = string(value='final')
+    fhir_radiopharm_category = malac.models.fhir.r4.CodeableConcept()
+    fhir_observation.category.append(fhir_radiopharm_category)
+    fhir_radiopharm_category_coding = malac.models.fhir.r4.Coding()
+    fhir_radiopharm_category.coding.append(fhir_radiopharm_category_coding)
+    fhir_radiopharm_category_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/observation-category')
+    fhir_radiopharm_category_coding.code = string(value='imaging')
+    fhir_radiopharm_code = malac.models.fhir.r4.CodeableConcept()
+    fhir_observation.code = fhir_radiopharm_code
+    fhir_radiopharm_code_coding = malac.models.fhir.r4.Coding()
+    fhir_radiopharm_code.coding.append(fhir_radiopharm_code_coding)
+    fhir_radiopharm_code_coding.system = uri(value='https://termgit.elga.gv.at/CodeSystem/dcm')
+    fhir_radiopharm_code_coding.code = string(value='113507')
+    fhir_radiopharm_code_coding.display = string(value='Administered activity')
+    cda_code = cda_observation.code
+    if cda_code is not None:
+        fhir_radiopharm_component = malac.models.fhir.r4.Observation_Component()
+        fhir_observation.component.append(fhir_radiopharm_component)
+        fhir_radiopharm_component_code = malac.models.fhir.r4.CodeableConcept()
+        fhir_radiopharm_component.code = fhir_radiopharm_component_code
+        fhir_radiopharm_component_coding = malac.models.fhir.r4.Coding()
+        fhir_radiopharm_component_code.coding.append(fhir_radiopharm_component_coding)
+        fhir_radiopharm_component_coding.system = uri(value='http://snomed.info/sct')
+        fhir_radiopharm_component_coding.code = string(value='349358000')
+        fhir_radiopharm_component_coding.display = string(value='Radiopharmaceutical agent')
+        fhir_radiopharm_component_value = malac.models.fhir.r4.CodeableConcept()
+        fhir_radiopharm_component.valueCodeableConcept = fhir_radiopharm_component_value
+        CDCodeableConcept(cda_code, fhir_radiopharm_component_value)
+    if fhir_patient.id is None:
+        fhir_patient.id = malac.models.fhir.r4.string()
+    fhir_patient_id = fhir_patient.id
+    fhir_radiopharm_subject = malac.models.fhir.r4.Reference()
+    fhir_observation.subject = fhir_radiopharm_subject
+    fhir_radiopharm_subject.reference = string(value=('urn:uuid:' + fhir_patient_id.value))
+    fhir_radiopharm_subject.type_ = uri(value='Patient')
+    cda_effectiveTime = cda_observation.effectiveTime
+    if cda_effectiveTime is not None:
+        fhir_radiopharm_effective = malac.models.fhir.r4.dateTime()
+        fhir_observation.effectiveDateTime = fhir_radiopharm_effective
+        TSDateTime(cda_effectiveTime, fhir_radiopharm_effective)
+    for cda_value in cda_observation.value or []:
+        if type(cda_value) is malac.models.cda.at_ext.PQ:
+            fhir_radiopharm_value = malac.models.fhir.r4.Quantity()
+            fhir_observation.valueQuantity = fhir_radiopharm_value
+            PQQuantity(cda_value, fhir_radiopharm_value)
+    for cda_author in cda_observation.author or []:
+        fhir_bundle_entry_author = malac.models.fhir.r4.Bundle_Entry()
+        fhir_bundle.entry.append(fhir_bundle_entry_author)
+        fhir_practitionerRole = malac.models.fhir.r4.PractitionerRole()
+        fhir_bundle_entry_author.resource = malac.models.fhir.r4.ResourceContainer(PractitionerRole=fhir_practitionerRole)
+        fhir_practitionerRole_id = string(value=str(uuid.uuid4()))
+        fhir_practitionerRole.id = fhir_practitionerRole_id
+        fhir_bundle_entry_author.fullUrl = uri(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_radiopharm_performer = malac.models.fhir.r4.Reference()
+        fhir_observation.performer.append(fhir_radiopharm_performer)
+        fhir_radiopharm_performer.reference = string(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+        fhir_radiopharm_performer.type_ = uri(value='PractitionerRole')
+        CdaAuthorToFhirPractitionerRole(cda_author, fhir_practitionerRole, fhir_bundle)
 
 def CdaImagingClassificationToFhirObservation(cda_observation, fhir_observation, fhir_patient, fhir_bundle):
     if fhir_observation.meta is None:
