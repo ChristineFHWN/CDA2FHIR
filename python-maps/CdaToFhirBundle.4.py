@@ -87449,6 +87449,7 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
         fhir_imagingstudy_code.coding.append(fhir_imagingstudy_coding)
         fhir_imagingstudy_coding.system = uri(value='http://loinc.org')
         fhir_imagingstudy_coding.code = string(value='18726-0')
+        fhir_section_imagingstudy.title = string(value='Bildgebende Studie')
         for cda_catalog_component in cda_structuredBody.component or []:
             cda_catalog = cda_catalog_component.section
             if cda_catalog is not None:
@@ -87478,6 +87479,7 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
         fhir_imagingstudy_code.coding.append(fhir_imagingstudy_coding)
         fhir_imagingstudy_coding.system = uri(value='http://loinc.org')
         fhir_imagingstudy_coding.code = string(value='18726-0')
+        fhir_section_imagingstudy.title = string(value='Bildgebende Studie')
         fhir_bundle_entry_study = malac.models.fhir.r4.Bundle_Entry()
         fhir_bundle.entry.append(fhir_bundle_entry_study)
         fhir_imagingStudy = malac.models.fhir.r4.ImagingStudy()
