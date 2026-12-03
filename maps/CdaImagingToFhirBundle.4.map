@@ -298,6 +298,45 @@ group CdaImagingHeaderToFhir(source cda: ClinicalDocument, target fhir_compositi
                     then IVLTSPeriod(cda_serviceEvent_time, fhir_procedure_period)
                     "ImagingProcedurePerformed";
 
+                // serviceEvent/performer (Leitfaden 3.0.3 S. 114-118, Leitfaden 2.06.2 S. 25-26) -> Procedure.performer (slice performer).
+                // function: SNOMED CT 223366009 Healthcare professional (pattern of the slice), plus typeCode (ELGA_ServiceEventPerformer:
+                // PRF, PPRF or SPRF from v3-ParticipationType) and functionCode (ELGA_AuthorSpeciality, only v3) as further codings.
+                // assignedEntity -> PractitionerRole with Practitioner and Organization. time is NP and therefore not mapped.
+                cda_serviceEvent.performer as cda_se_performer then {
+                    cda_se_performer.assignedEntity as cda_se_entity ->
+                        fhir_bundle.entry as fhir_bundle_entry_se_performer,
+                        fhir_bundle_entry_se_performer.resource = create('PractitionerRole') as fhir_se_performer_role,
+                        fhir_se_performer_role.id = uuid() as fhir_se_performer_role_id,
+                        fhir_bundle_entry_se_performer.fullUrl = append('urn:uuid:', fhir_se_performer_role_id),
+                        fhir_procedure.performer as fhir_procedure_performer,
+                        fhir_procedure_performer.function = create('CodeableConcept') as fhir_procedure_performer_function,
+                        fhir_procedure_performer_function.coding = create('Coding') as fhir_procedure_performer_hcp,
+                        fhir_procedure_performer_hcp.system = 'http://snomed.info/sct',
+                        fhir_procedure_performer_hcp.code = '223366009',
+                        fhir_procedure_performer_hcp.display = 'Healthcare professional',
+                        fhir_procedure_performer.actor = create('Reference') as fhir_procedure_performer_actor,
+                        fhir_procedure_performer_actor.reference = append('urn:uuid:', fhir_se_performer_role_id),
+                        fhir_procedure_performer_actor.type = 'PractitionerRole'
+                        then {
+                            // performer/@typeCode -> further coding of performer.function
+                            cda_se_performer where (typeCode.exists()) ->
+                                fhir_procedure_performer_function.coding = create('Coding') as fhir_procedure_performer_type,
+                                fhir_procedure_performer_type.system = 'http://terminology.hl7.org/CodeSystem/v3-ParticipationType',
+                                fhir_procedure_performer_type.code = (cda_se_performer.typeCode)
+                                "ImagingProcedurePerformerTypeCode";
+
+                            // performer/functionCode -> further coding of performer.function
+                            cda_se_performer.functionCode as cda_se_function where (nullFlavor.exists().not()) ->
+                                fhir_procedure_performer_function.coding = create('Coding') as fhir_procedure_performer_functioncode
+                                then CECoding(cda_se_function, fhir_procedure_performer_functioncode)
+                                "ImagingProcedurePerformerFunctionCode";
+
+                            // assignedEntity -> PractitionerRole
+                            cda_se_entity then CdaAssignedEntityToFhirPractitionerRole(cda_se_entity, fhir_se_performer_role, fhir_bundle)
+                                "ImagingProcedurePerformerEntity";
+                        } "ImagingProcedurePerformerContent";
+                } "ImagingProcedurePerformer";
+                
                 // Radiation dose entries of the procedure section -> Observation, linked to this Procedure.
                 // Only if there is exactly one examination; otherwise the dose cannot be assigned to one Procedure.
                 cda where (cda.documentationOf.count() = 1)

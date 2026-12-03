@@ -87305,6 +87305,41 @@ def CdaImagingHeaderToFhir(cda, fhir_composition, fhir_patient, fhir_bundle, fhi
                     fhir_procedure_period = malac.models.fhir.r4.Period()
                     fhir_procedure.performedPeriod = fhir_procedure_period
                     IVLTSPeriod(cda_serviceEvent_time, fhir_procedure_period)
+                for cda_se_performer in cda_serviceEvent.performer or []:
+                    cda_se_entity = cda_se_performer.assignedEntity
+                    if cda_se_entity is not None:
+                        fhir_bundle_entry_se_performer = malac.models.fhir.r4.Bundle_Entry()
+                        fhir_bundle.entry.append(fhir_bundle_entry_se_performer)
+                        fhir_se_performer_role = malac.models.fhir.r4.PractitionerRole()
+                        fhir_bundle_entry_se_performer.resource = malac.models.fhir.r4.ResourceContainer(PractitionerRole=fhir_se_performer_role)
+                        fhir_se_performer_role_id = string(value=str(uuid.uuid4()))
+                        fhir_se_performer_role.id = fhir_se_performer_role_id
+                        fhir_bundle_entry_se_performer.fullUrl = uri(value=('urn:uuid:' + fhir_se_performer_role_id.value))
+                        fhir_procedure_performer = malac.models.fhir.r4.Procedure_Performer()
+                        fhir_procedure.performer.append(fhir_procedure_performer)
+                        fhir_procedure_performer_function = malac.models.fhir.r4.CodeableConcept()
+                        fhir_procedure_performer.function = fhir_procedure_performer_function
+                        fhir_procedure_performer_hcp = malac.models.fhir.r4.Coding()
+                        fhir_procedure_performer_function.coding.append(fhir_procedure_performer_hcp)
+                        fhir_procedure_performer_hcp.system = uri(value='http://snomed.info/sct')
+                        fhir_procedure_performer_hcp.code = string(value='223366009')
+                        fhir_procedure_performer_hcp.display = string(value='Healthcare professional')
+                        fhir_procedure_performer_actor = malac.models.fhir.r4.Reference()
+                        fhir_procedure_performer.actor = fhir_procedure_performer_actor
+                        fhir_procedure_performer_actor.reference = string(value=('urn:uuid:' + fhir_se_performer_role_id.value))
+                        fhir_procedure_performer_actor.type_ = uri(value='PractitionerRole')
+                        if cda_se_performer.typeCode is not None:
+                            fhir_procedure_performer_type = malac.models.fhir.r4.Coding()
+                            fhir_procedure_performer_function.coding.append(fhir_procedure_performer_type)
+                            fhir_procedure_performer_type.system = uri(value='http://terminology.hl7.org/CodeSystem/v3-ParticipationType')
+                            fhir_procedure_performer_type.code = malac.models.fhir.r4.code(value=str(fhirpath.single(fhirpath_utils.get(cda_se_performer,'typeCode'))))
+                        cda_se_function = cda_se_performer.functionCode
+                        if cda_se_function is not None:
+                            if cda_se_function.nullFlavor is None:
+                                fhir_procedure_performer_functioncode = malac.models.fhir.r4.Coding()
+                                fhir_procedure_performer_function.coding.append(fhir_procedure_performer_functioncode)
+                                CECoding(cda_se_function, fhir_procedure_performer_functioncode)
+                        CdaAssignedEntityToFhirPractitionerRole(cda_se_entity, fhir_se_performer_role, fhir_bundle)
                 if len(fhirpath_utils.get(cda,'documentationOf')) == 1:
                     CdaImagingDoseToFhirObservationLinked(cda, fhir_bundle, fhir_patient, fhir_procedure)
         if len(fhirpath_utils.get(cda,'documentationOf')) > 1:
