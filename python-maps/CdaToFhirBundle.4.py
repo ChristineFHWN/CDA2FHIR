@@ -87850,7 +87850,7 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
                 CdaImagingSectionToFhirSection(cda_section, fhir_section, fhir_bundle)
         cda_section = cda_component.section
         if cda_section is not None:
-            if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if ((v1.code == '55108-5' or v1.code == '55107-7') and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+            if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if ((v1.code == '55108-5' or v1.code == '55107-7' or v1.code == '55113-5') and v1.codeSystem == '2.16.840.1.113883.6.1')]):
                 fhir_section = malac.models.fhir.r4.Composition_Section()
                 fhir_composition.section.append(fhir_section)
                 CdaImagingSectionToFhirSection(cda_section, fhir_section, fhir_bundle)

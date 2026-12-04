@@ -889,9 +889,10 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
             then CdaImagingSectionToFhirSection(cda_section, fhir_section, fhir_bundle)
             "ImagingSectionRecommendationV2";
 
-        // v2: Patientenstatus/Patientenangaben (LOINC 55108-5, S. 37) and Addendum (LOINC 55107-7, S. 65):
+        // v2: Patientenstatus/Patientenangaben (LOINC 55108-5, S. 37), Addendum (LOINC 55107-7, S. 65) and Schluesselbilder
+        // (LOINC 55113-5, S. 75: links to rendered key images in the section text, no entries):
         // no EU slice, added as own sections with their original code, title and text
-        cda_component.section as cda_section where (code.where((code = '55108-5' or code = '55107-7') and codeSystem = '2.16.840.1.113883.6.1')) ->
+        cda_component.section as cda_section where (code.where((code = '55108-5' or code = '55107-7' or code = '55113-5') and codeSystem = '2.16.840.1.113883.6.1')) ->
             fhir_composition.section as fhir_section
             then CdaImagingSectionToFhirSection(cda_section, fhir_section, fhir_bundle)
             "ImagingSectionOtherV2";
