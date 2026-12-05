@@ -947,7 +947,14 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
         // DiagnosticReportEuImaging still only allows Reference(Media) in media.link; ELGA GmbH raises this with HL7 Europe.
         // Only the author is mapped (observationMedia author and section author -> DocumentReference.author);
         // participant, performer and informant are left out (ELGA GmbH, 23.11.2026).
-        cda_component.section as cda_section where (code.where(code = 'BEIL' and codeSystem = '1.2.40.0.34.5.40')) then {
+        // The section itself becomes an own Composition section (code BEIL, title, text; no EU slice) that references the
+        // DocumentReferences. Title and creation date of each attachment are only given in the section text (table, SOLL,
+        // template 1.2.40.0.34.6.0.11.2.71), not in the entry; they stay in the narrative and are not mapped to
+        // DocumentReference.description/date (free text, no machine-readable date).
+        cda_component.section as cda_section where (code.where(code = 'BEIL' and codeSystem = '1.2.40.0.34.5.40')) ->
+            fhir_composition.section as fhir_section_attachments
+            then {
+            cda_section then CdaImagingSectionToFhirSection(cda_section, fhir_section_attachments, fhir_bundle) "ImagingSectionAttachmentsContent";
             cda_section.entry as cda_entry then {
                 cda_entry.observationMedia as cda_observationMedia where (templateId.where(root = '1.2.40.0.34.6.0.11.3.19').exists()) ->
                     fhir_bundle.entry as fhir_bundle_entry_docref,
@@ -964,7 +971,11 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
                     fhir_diagnosticReport_media_link_extension.url = 'http://hl7.org/fhir/StructureDefinition/alternate-reference',
                     fhir_diagnosticReport_media_link_extension.value = create('Reference') as fhir_diagnosticReport_media_link_extension_reference,
                     fhir_diagnosticReport_media_link_extension_reference.reference = append('urn:uuid:', fhir_documentReference_id),
-                    fhir_diagnosticReport_media_link_extension_reference.type = 'DocumentReference'
+                    fhir_diagnosticReport_media_link_extension_reference.type = 'DocumentReference',
+                    // section Beilagen -> DocumentReference (entry)
+                    fhir_section_attachments.entry = create('Reference') as fhir_section_attachments_entry,
+                    fhir_section_attachments_entry.reference = append('urn:uuid:', fhir_documentReference_id),
+                    fhir_section_attachments_entry.type = 'DocumentReference'
                     then {
                         cda_observationMedia then CdaObservationMediaToFhirDocumentReference(cda_observationMedia, fhir_documentReference, fhir_patient, fhir_bundle) "ImagingAttachmentDocumentReference";
 

@@ -87896,6 +87896,9 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
         cda_section = cda_component.section
         if cda_section is not None:
             if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == 'BEIL' and v1.codeSystem == '1.2.40.0.34.5.40')]):
+                fhir_section_attachments = malac.models.fhir.r4.Composition_Section()
+                fhir_composition.section.append(fhir_section_attachments)
+                CdaImagingSectionToFhirSection(cda_section, fhir_section_attachments, fhir_bundle)
                 for cda_entry in cda_section.entry or []:
                     cda_observationMedia = cda_entry.observationMedia
                     if cda_observationMedia is not None:
@@ -87919,6 +87922,10 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
                             fhir_diagnosticReport_media_link_extension.valueReference = fhir_diagnosticReport_media_link_extension_reference
                             fhir_diagnosticReport_media_link_extension_reference.reference = string(value=('urn:uuid:' + fhir_documentReference_id.value))
                             fhir_diagnosticReport_media_link_extension_reference.type_ = uri(value='DocumentReference')
+                            fhir_section_attachments_entry = malac.models.fhir.r4.Reference()
+                            fhir_section_attachments.entry.append(fhir_section_attachments_entry)
+                            fhir_section_attachments_entry.reference = string(value=('urn:uuid:' + fhir_documentReference_id.value))
+                            fhir_section_attachments_entry.type_ = uri(value='DocumentReference')
                             CdaObservationMediaToFhirDocumentReference(cda_observationMedia, fhir_documentReference, fhir_patient, fhir_bundle)
                             for cda_section_author in cda_section.author or []:
                                 fhir_bundle_entry_author = malac.models.fhir.r4.Bundle_Entry()
