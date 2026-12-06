@@ -87977,6 +87977,27 @@ def CdaImagingSectionToFhirSection(cda_section, fhir_section, fhir_bundle):
         fhir_section_emptyReason_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/list-empty-reason')
         fhir_section_emptyReason_coding.code = string(value='nilknown')
         fhir_section_emptyReason_coding.display = string(value='Nil Known')
+    if not [v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == 'BEIL' and v1.codeSystem == '1.2.40.0.34.5.40')]:
+        for cda_eo_entry in cda_section.entry or []:
+            cda_eo_media = cda_eo_entry.observationMedia
+            if cda_eo_media is not None:
+                if [v1 for v1 in fhirpath_utils.get(cda_eo_media,'templateId') if (v1.root == '1.2.40.0.34.6.0.11.3.19' or v1.root == '1.2.40.0.34.11.1.3.1')]:
+                    for fhir_eo_patient_entry in fhir_bundle.entry or []:
+                        fhir_eo_patient = unpack_container(fhir_eo_patient_entry.resource)
+                        if fhir_eo_patient is not None:
+                            if fhirpath.single(fhirpath_utils.is_type([fhir_eo_patient], 'Patient')):
+                                fhir_bundle_entry_eo = malac.models.fhir.r4.Bundle_Entry()
+                                fhir_bundle.entry.append(fhir_bundle_entry_eo)
+                                fhir_documentReference_eo = malac.models.fhir.r4.DocumentReference()
+                                fhir_bundle_entry_eo.resource = malac.models.fhir.r4.ResourceContainer(DocumentReference=fhir_documentReference_eo)
+                                fhir_documentReference_eo_id = string(value=str(uuid.uuid4()))
+                                fhir_documentReference_eo.id = fhir_documentReference_eo_id
+                                fhir_bundle_entry_eo.fullUrl = uri(value=('urn:uuid:' + fhir_documentReference_eo_id.value))
+                                fhir_section_eo_entry = malac.models.fhir.r4.Reference()
+                                fhir_section.entry.append(fhir_section_eo_entry)
+                                fhir_section_eo_entry.reference = string(value=('urn:uuid:' + fhir_documentReference_eo_id.value))
+                                fhir_section_eo_entry.type_ = uri(value='DocumentReference')
+                                CdaObservationMediaToFhirDocumentReference(cda_eo_media, fhir_documentReference_eo, fhir_eo_patient, fhir_bundle)
 
 def CdaImagingToFhirImagingStudyPlaceholder(cda, fhir_imagingStudy, fhir_patient):
     fhir_imagingStudy.status = string(value='unknown')

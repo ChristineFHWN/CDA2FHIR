@@ -1046,6 +1046,29 @@ group CdaImagingSectionToFhirSection(source cda_section: Section, target fhir_se
         fhir_section_emptyReason_coding.code = 'nilknown',
         fhir_section_emptyReason_coding.display = 'Nil Known'
         "ImagingSectionEmptyReasonNoImmunization";
+    // Eingebettetes Objekt Entry (1.2.40.0.34.6.0.11.3.19; in Zusammenfassende Beurteilung 1.2.40.0.34.11.1.3.1) in any
+    // section except Beilagen (handled in CdaImagingBodyToFhirComposition) -> DocumentReference, referenced from
+    // section.entry. Leitfaden 3.0.3 allows it in ten sections (e.g. Anforderung p. 147, Befund p. 355, Zusammenfassende
+    // Beurteilung p. 414). Same target as the Beilagen (ELGA GmbH, 20.11.2026), but without DiagnosticReport.media.link.
+    // The group has no Patient parameter, so the Patient is taken from the Bundle (is(Patient) on the unpacked resource).
+    cda_section where (code.where(code = 'BEIL' and codeSystem = '1.2.40.0.34.5.40').exists().not()) then {
+        cda_section.entry as cda_eo_entry then {
+            cda_eo_entry.observationMedia as cda_eo_media where (templateId.where(root = '1.2.40.0.34.6.0.11.3.19' or root = '1.2.40.0.34.11.1.3.1').exists()) then {
+                fhir_bundle.entry as fhir_eo_patient_entry then {
+                    fhir_eo_patient_entry.resource as fhir_eo_patient where (is(Patient)) ->
+                        fhir_bundle.entry as fhir_bundle_entry_eo,
+                        fhir_bundle_entry_eo.resource = create('DocumentReference') as fhir_documentReference_eo,
+                        fhir_documentReference_eo.id = uuid() as fhir_documentReference_eo_id,
+                        fhir_bundle_entry_eo.fullUrl = append('urn:uuid:', fhir_documentReference_eo_id),
+                        fhir_section.entry = create('Reference') as fhir_section_eo_entry,
+                        fhir_section_eo_entry.reference = append('urn:uuid:', fhir_documentReference_eo_id),
+                        fhir_section_eo_entry.type = 'DocumentReference'
+                        then CdaObservationMediaToFhirDocumentReference(cda_eo_media, fhir_documentReference_eo, fhir_eo_patient, fhir_bundle)
+                        "ImagingEmbeddedObjectDocumentReference";
+                } "ImagingEmbeddedObjectPatient";
+            } "ImagingEmbeddedObject";
+        } "ImagingEmbeddedObjectEntry";
+    } "ImagingEmbeddedObjects";
 } 
 
 // _________________________ Imaging Study (placeholder) _________________________
