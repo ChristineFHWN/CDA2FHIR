@@ -87231,15 +87231,27 @@ def CdaImagingHeaderToFhirDiagnosticReport(cda, fhir_diagnosticReport):
             fhir_diagnosticReport.status = string(value=translate_single('cda-imaging-sdtc-statuscode-2-fhir-diagnosticreport-status', code=(cda_status_code if isinstance(cda_status_code, str) else cda_status_code.value), out_type='code'))
     if not fhirpath_utils.get(cda,'sdtcStatusCode'):
         fhir_diagnosticReport.status = string(value='final')
-    if len(cda.documentationOf) > 0:
-        cda_documentationOf = cda.documentationOf[0]
-        cda_serviceEvent = cda_documentationOf.serviceEvent
-        if cda_serviceEvent is not None:
-            cda_serviceEvent_time = cda_serviceEvent.effectiveTime
-            if cda_serviceEvent_time is not None:
-                fhir_effective_period = malac.models.fhir.r4.Period()
-                fhir_diagnosticReport.effectivePeriod = fhir_effective_period
-                IVLTSPeriod(cda_serviceEvent_time, fhir_effective_period)
+    if fhirpath_utils.get(cda,'documentationOf','serviceEvent','effectiveTime'):
+        fhir_effective_period = malac.models.fhir.r4.Period()
+        fhir_diagnosticReport.effectivePeriod = fhir_effective_period
+        if len(cda.documentationOf) > 0:
+            cda_documentationOf_first = cda.documentationOf[0]
+            cda_serviceEvent_first = cda_documentationOf_first.serviceEvent
+            if cda_serviceEvent_first is not None:
+                cda_time_first = cda_serviceEvent_first.effectiveTime
+                if cda_time_first is not None:
+                    if cda_time_first.low is not None:
+                        fhir_effective_period.start = malac.models.fhir.r4.dateTime()
+                        transform_default(cda_time_first.low, fhir_effective_period.start)
+        if len(cda.documentationOf) > 0:
+            cda_documentationOf_last = cda.documentationOf[-1]
+            cda_serviceEvent_last = cda_documentationOf_last.serviceEvent
+            if cda_serviceEvent_last is not None:
+                cda_time_last = cda_serviceEvent_last.effectiveTime
+                if cda_time_last is not None:
+                    if cda_time_last.high is not None:
+                        fhir_effective_period.end = malac.models.fhir.r4.dateTime()
+                        transform_default(cda_time_last.high, fhir_effective_period.end)
     if cda.effectiveTime is not None:
         fhir_diagnosticReport.issued = malac.models.fhir.r4.instant()
         TSInstant(cda.effectiveTime, fhir_diagnosticReport.issued)

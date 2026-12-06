@@ -206,16 +206,28 @@ group CdaImagingHeaderToFhirDiagnosticReport(source cda: ClinicalDocument, targe
     cda where cda.sdtcStatusCode.exists().not() ->
         fhir_diagnosticReport.status = 'final'
         "ImagingDiagnosticReportStatusFinal";
-
     // ClinicalDocument/documentationOf/serviceEvent/effectiveTime -> DiagnosticReport.effectivePeriod
-    cda.documentationOf first as cda_documentationOf then {
-        cda_documentationOf.serviceEvent as cda_serviceEvent then {
-            cda_serviceEvent.effectiveTime as cda_serviceEvent_time ->
-                fhir_diagnosticReport.effective = create('Period') as fhir_effective_period
-                then IVLTSPeriod(cda_serviceEvent_time, fhir_effective_period)
-                "ImagingDiagnosticReportEffective";
-        } "ImagingServiceEvent";
-    } "ImagingDocumentationOf";
+    // start = low of the first serviceEvent, end = high of the last serviceEvent (document order).
+    // Both Leitfaeden define the period of the examinations this way: serviceStartTime = start of the
+    // first, serviceStopTime = end of the last examination (Leitfaden 2.06.2 p. 24, 3.0.3 p. 131).
+    // With one serviceEvent this is its effectiveTime. The single periods go to Procedure.performedPeriod.
+    cda where cda.documentationOf.serviceEvent.effectiveTime.exists() ->
+        fhir_diagnosticReport.effective = create('Period') as fhir_effective_period then {
+            cda.documentationOf first as cda_documentationOf_first then {
+                cda_documentationOf_first.serviceEvent as cda_serviceEvent_first then {
+                    cda_serviceEvent_first.effectiveTime as cda_time_first then {
+                        cda_time_first.low -> fhir_effective_period.start "ImagingDiagnosticReportEffectiveStart";
+                    } "ImagingServiceEventFirstTime";
+                } "ImagingServiceEventFirst";
+            } "ImagingDocumentationOfFirst";
+            cda.documentationOf last as cda_documentationOf_last then {
+                cda_documentationOf_last.serviceEvent as cda_serviceEvent_last then {
+                    cda_serviceEvent_last.effectiveTime as cda_time_last then {
+                        cda_time_last.high -> fhir_effective_period.end "ImagingDiagnosticReportEffectiveEnd";
+                    } "ImagingServiceEventLastTime";
+                } "ImagingServiceEventLast";
+            } "ImagingDocumentationOfLast";
+        } "ImagingDiagnosticReportEffective";
 
     // ClinicalDocument/effectiveTime -> DiagnosticReport.issued
     cda.effectiveTime -> fhir_diagnosticReport.issued "ImagingDiagnosticReportIssued";
