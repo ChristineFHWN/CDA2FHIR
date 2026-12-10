@@ -637,6 +637,12 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
                     cda_body_component.section as cda_section where (code.where(code = '55111-9' and codeSystem = '2.16.840.1.113883.6.1'))
                         then CdaSectionToFhirSection(cda_section, fhir_section_procedure, fhir_bundle)
                         "ImagingSectionProcedureText";
+                    // Embedded objects of the section Durchgefuehrte Untersuchung / Aktuelle Untersuchung (55111-9):
+                    // Leitfaden 3.0.3 p. 336, Leitfaden 2.06.4 Kap. 6.3.2 (1.2.40.0.34.11.1.3.1, 0..* R). This section uses
+                    // CdaSectionToFhirSection, so the embedded-object group is called here explicitly.
+                    cda_body_component.section as cda_section where (code.where(code = '55111-9' and codeSystem = '2.16.840.1.113883.6.1'))
+                        then CdaImagingSectionEmbeddedObjects(cda_section, fhir_section_procedure, fhir_bundle)
+                        "ImagingSectionProcedureEmbeddedObjects";
                     // Komplikationen / complications (LOINC 55109-3) -> subsection of the procedure section.
                     // The EU profile expects complications in the procedure section (slice adverse-event).
                     // The CDA section is narrative only, so no AdverseEvent is derived from the text;
@@ -1091,6 +1097,13 @@ group CdaImagingSectionToFhirSection(source cda_section: Section, target fhir_se
         fhir_section_emptyReason_coding.code = 'nilknown',
         fhir_section_emptyReason_coding.display = 'Nil Known'
         "ImagingSectionEmptyReasonNoImmunization";
+    // Embedded objects (own group, also called from the procedure section)
+    cda_section then CdaImagingSectionEmbeddedObjects(cda_section, fhir_section, fhir_bundle) "ImagingSectionEmbeddedObjects";
+}
+
+// Embedded objects of a section -> DocumentReference.
+// Called from CdaImagingSectionToFhirSection and from the procedure section in CdaImagingBodyToFhirComposition.
+group CdaImagingSectionEmbeddedObjects(source cda_section: Section, target fhir_section, target fhir_bundle: Bundle) {
     // Eingebettetes Objekt Entry (1.2.40.0.34.6.0.11.3.19; in Zusammenfassende Beurteilung 1.2.40.0.34.11.1.3.1) in any
     // section except Beilagen (handled in CdaImagingBodyToFhirComposition) -> DocumentReference, referenced from
     // section.entry. Leitfaden 3.0.3 allows it in ten sections (e.g. Anforderung p. 147, Befund p. 355, Zusammenfassende

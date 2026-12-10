@@ -87610,6 +87610,10 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
                             CdaSectionToFhirSection(cda_section, fhir_section_procedure, fhir_bundle)
                     cda_section = cda_body_component.section
                     if cda_section is not None:
+                        if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55111-9' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+                            CdaImagingSectionEmbeddedObjects(cda_section, fhir_section_procedure, fhir_bundle)
+                    cda_section = cda_body_component.section
+                    if cda_section is not None:
                         if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55109-3' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
                             fhir_section_complications = malac.models.fhir.r4.Composition_Section()
                             fhir_section_procedure.section.append(fhir_section_complications)
@@ -88005,6 +88009,9 @@ def CdaImagingSectionToFhirSection(cda_section, fhir_section, fhir_bundle):
         fhir_section_emptyReason_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/list-empty-reason')
         fhir_section_emptyReason_coding.code = string(value='nilknown')
         fhir_section_emptyReason_coding.display = string(value='Nil Known')
+    CdaImagingSectionEmbeddedObjects(cda_section, fhir_section, fhir_bundle)
+
+def CdaImagingSectionEmbeddedObjects(cda_section, fhir_section, fhir_bundle):
     if not [v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == 'BEIL' and v1.codeSystem == '1.2.40.0.34.5.40')]:
         for cda_eo_entry in cda_section.entry or []:
             cda_eo_media = cda_eo_entry.observationMedia
