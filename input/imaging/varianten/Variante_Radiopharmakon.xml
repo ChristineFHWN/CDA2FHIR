@@ -2979,7 +2979,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 						   </thead>
 						   <tbody>
 							 <tr ID="OBS-1"><td>Dosislängenprodukt</td><td>230</td><td>mGycm</td></tr>
-							 <tr ID="OBS-2"><td>Applizierte Aktivität Chromium (51-Cr) edetate</td><td>2</td><td>MBq</td></tr>
+							 <tr ID="OBS-2"><td>Applizierte Aktivität Cr-51 Natriumchromat</td><td>2</td><td>MBq</td></tr>
 							 </tbody>
 						</table>
 					</text>
@@ -3000,7 +3000,9 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 						</observation>
 					  </entry>
 					  <!-- Testvariante: Radiopharmakon Entry (1.2.40.0.34.6.0.11.3.184) ergaenzt, um die Abbildung als Observation zu testen.
-					       Rein technischer Test: Code und Wert aus dem Beispiel im Leitfaden 3.0.3 (Chromium (51-Cr) edetate, 2 MBq);
+					       Rein technischer Test: Wert aus dem Beispiel im Leitfaden 3.0.3 S. 341 (2 MBq). Der dortige Code 395941009 (Chromium (51-Cr) edetate)
+					       steht nicht im Value Set ELGA_Radiopharmaceuticals (1.2.40.0.34.6.0.10.95, Stand 24.09.2026) und wird vom Schematron
+					       abgelehnt; daher hier 62517004 (Cr-51 Natriumchromat) aus diesem Value Set;
 					       fachlich passt ein Radiopharmakon nicht zu diesem Befund. Author = Kopie des Dokument-Autors.
 					       Das Leitfaden-Beispiel traegt die templateId 1.2.40.0.34.6.0.11.3.183, die Tabelle verlangt 1.2.40.0.34.6.0.11.3.184;
 					       hier wird die Tabelle befolgt. -->
@@ -3008,7 +3010,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 						<observation classCode="OBS" moodCode="EVN">
 							<templateId root="1.2.40.0.34.6.0.11.3.184"/>
 							<templateId root="2.16.840.1.113883.10.20.6.2.14"/>
-							<code code="395941009" codeSystem="2.16.840.1.113883.6.96" codeSystemName="SNOMED CT" displayName="Chromium (51-Cr) edetate"/>
+							<code code="62517004" codeSystem="2.16.840.1.113883.6.96" codeSystemName="SNOMED CT" displayName="Cr-51 Natriumchromat"/>
 							<text><reference value="#OBS-2"/></text>
 							<statusCode code="completed"/>
 							<effectiveTime value="20240402073406+0200"/>

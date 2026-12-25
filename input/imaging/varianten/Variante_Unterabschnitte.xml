@@ -2853,7 +2853,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.16"/>
-							<code code="11348-0" codeSystem="2.16.840.1.113883.6.1"/>
+							<code code="11348-0" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="History of Past illness Narrative"/>
 							<title>Frühere Erkrankungen und Maßnahmen</title>
 							<text>Testtext: Appendektomie 1998</text>
 						</section>
@@ -2861,7 +2861,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.98"/>
-							<code code="FachAnamnse" codeSystem="1.2.40.0.34.5.40"/>
+							<code code="FachAnamnse" codeSystem="1.2.40.0.34.5.40" codeSystemName="ELGA_Sections" displayName="Fachspezifische Anamnese"/>
 							<title>Fachspezifische Anamnese</title>
 							<text>Testtext: keine Voruntersuchungen der LWS</text>
 						</section>
@@ -2869,7 +2869,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.49"/>
-							<code code="10162-6" codeSystem="2.16.840.1.113883.6.1"/>
+							<code code="10162-6" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="History of pregnancies Narrative"/>
 							<title>Schwangerschaften</title>
 							<text>Testtext: keine Schwangerschaft bekannt</text>
 						</section>
@@ -2885,6 +2885,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.52"/>
+							<templateId root="2.16.840.1.113883.10.22.3.8"/>
 							<code code="47420-5" codeSystem="2.16.840.1.113883.6.1"/>
 							<title>Beeinträchtigungen</title>
 							<text>Testtext: keine</text>
@@ -2893,7 +2894,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.53"/>
-							<code code="11369-6" codeSystem="2.16.840.1.113883.6.1"/>
+							<code code="11369-6" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="History of Immunization Narrative"/>
 							<title>Impfungen</title>
 							<text>Testtext: Tetanus 2020</text>
 						</section>
@@ -2901,7 +2902,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.54"/>
-							<code code="29762-2" codeSystem="2.16.840.1.113883.6.1"/>
+							<code code="29762-2" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="Social history Narrative"/>
 							<title>Lebensstil</title>
 							<text>Testtext: Nichtraucherin</text>
 						</section>
@@ -2963,7 +2964,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.20"/>
-							<code code="29545-1" codeSystem="2.16.840.1.113883.6.1"/>
+							<code code="29545-1" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="Physical findings Narrative"/>
 							<title>Status</title>
 							<text>Testtext: Lasegue rechts positiv bei 30 Grad</text>
 						</section>
@@ -2979,7 +2980,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.19"/>
-							<code code="FachDiagnostik" codeSystem="1.2.40.0.34.5.40"/>
+							<code code="FachDiagnostik" codeSystem="1.2.40.0.34.5.40" codeSystemName="ELGA_Sections" displayName="Fachspezifische Diagnostik"/>
 							<title>Fachspezifische Diagnostik</title>
 							<text>Testtext: Neurostatus unauffällig</text>
 						</section>
@@ -3201,7 +3202,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 				<section classCode="DOCSECT" moodCode="EVN">
 					<templateId root="1.2.40.0.34.6.0.11.2.23"/>
 					<id root="1.2.3.999" extension="--example only--"/>
-					<code code="59772-4" codeSystem="2.16.840.1.113883.6.1"/>
+					<code code="59772-4" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="Planned procedure Narrative"/>
 					<title>Weitere empfohlene Maßnahmen</title>
 					<text>
 						Die Vorstellung an einer neurochirurgischen Abteilung wird empfohlen.
@@ -3233,7 +3234,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.43"/>
-							<code code="59772-4" codeSystem="2.16.840.1.113883.6.1"/>
+							<code code="59772-4" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="Planned procedure Narrative"/>
 							<title>Geplante Untersuchungen</title>
 							<text>Testtext: MRT der LWS</text>
 						</section>
@@ -3241,7 +3242,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.44"/>
-							<code code="281131004" codeSystem="2.16.840.1.113883.6.96"/>
+							<code code="281131004" codeSystem="2.16.840.1.113883.6.96" codeSystemName="SNOMED CT" displayName="Conservative therapy"/>
 							<title>Konservative Therapie</title>
 							<text>Testtext: Physiotherapie</text>
 						</section>

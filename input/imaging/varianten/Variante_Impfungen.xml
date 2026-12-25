@@ -2926,7 +2926,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 									<thead><tr><th>Datum</th><th>Impfung gegen</th><th>Dosis</th><th>Impfschema</th><th>Impfstoff</th></tr></thead>
 									<tbody>
 										<tr ID="imp-1"><td>19.11.2021</td><td ID="imp-target-1">Influenza</td><td ID="imp-dose-1">Dosis 1</td><td ID="imp-schema-1"/><td ID="imp-prod-1">VaxigripTetra Injektionssuspension in einer Fertigspritze</td></tr>
-										<tr ID="imp-2"><td>06.2016</td><td ID="imp-target-2">Frühsommer-Meningoenzephalitis</td><td>unbekannt</td><td ID="imp-schema-2">FSME</td><td>nicht angegeben (Nachtrag)</td></tr>
+										<tr ID="imp-2"><td>06.2016</td><td ID="imp-target-2">Frühsommer-Meningoenzephalitis</td><td ID="imp-dose-2">Dosis 2</td><td ID="imp-schema-2">FSME</td><td>nicht angegeben (Nachtrag)</td></tr>
 									</tbody>
 								</table>
 							</text>
@@ -2965,23 +2965,19 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 										<templateId root="1.2.40.0.34.6.0.11.9.21"/>
 										<assignedEntity>
 											<id root="1.2.3.999" extension="--example only-- performer"/>
+											<code code="1000" codeSystem="1.2.40.0.34.5.2" displayName="Ärztin/Arzt"/>
 											<assignedPerson>
 												<name><prefix>Dr.</prefix><given>Eva</given><family>Impfende</family></name>
 											</assignedPerson>
 											<representedOrganization>
 												<id root="1.2.3.999" extension="--example only-- impfort"/>
 												<name>Impfstelle (--example only--)</name>
-												<addr><streetName>Teststraße</streetName><houseNumber>1</houseNumber><postalCode>1010</postalCode><city>Wien</city><country>AUT</country></addr>
+												<addr use="PHYS"><streetName>Teststraße</streetName><houseNumber>1</houseNumber><postalCode>1010</postalCode><city>Wien</city><country>AUT</country></addr>
 											</representedOrganization>
 										</assignedEntity>
 									</performer>
 									<author>
 									
-										<!--
-											Funktionscode
-										-->
-										<functionCode code="OA" codeSystem="1.2.40.0.34.99.4613.10.1" codeSystemName="Amadeus Spital - Funktionscodes" displayName="Diensthabender Oberarzt"/>
-										
 										<!--
 											Zeitpunkt der Erstellung (z.B. des Diktats)
 										-->
@@ -3128,7 +3124,9 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 											<templateId root="1.2.40.0.34.6.0.11.3.10"/>
 											<code code="SCHEMA209" codeSystem="1.2.40.0.34.5.183" codeSystemName="eImpf_Ergaenzung" displayName="FSME"/>
 											<text><reference value="#imp-schema-2"/></text>
-											<value xsi:type="CD" nullFlavor="UNK"/>
+											<value xsi:type="CD" code="D2" codeSystem="1.2.40.0.34.5.183" displayName="Dosis 2">
+												<originalText><reference value="#imp-dose-2"/></originalText>
+											</value>
 										</criterion>
 									</precondition>
 								</substanceAdministration>

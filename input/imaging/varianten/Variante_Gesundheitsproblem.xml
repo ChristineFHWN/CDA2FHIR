@@ -3148,7 +3148,6 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 									<templateId root="1.2.40.0.34.11.13.3.7"/>
 									<id root="1.2.3.999" extension="--example only--"/>
 									<code code="55607006" codeSystem="2.16.840.1.113883.6.96" displayName="Problem"/>
-									<text><reference value="#gesprob1"/></text>
 									<statusCode code="completed"/>
 									<effectiveTime>
 										<low value="20240402"/>

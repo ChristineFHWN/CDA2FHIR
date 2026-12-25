@@ -1131,6 +1131,13 @@
 				<functionCode code="144" codeSystem="1.2.40.0.34.5.160" displayName="Fachärztin/Facharzt für Radiologie"/>
 				<assignedEntity>
 					<id root="1.2.3.999" extension="--example only-- pprf"/>
+					<addr>
+						<streetName>Teststraße</streetName>
+						<houseNumber>1</houseNumber>
+						<postalCode>1010</postalCode>
+						<city>Wien</city>
+						<country>AUT</country>
+					</addr>
 					<telecom value="tel:+43.1.1234567"/>
 					<assignedPerson>
 						<name><given>Anna</given><family>Test-Radiologin</family></name>
@@ -1146,6 +1153,13 @@
 				<functionCode code="207" codeSystem="1.2.40.0.34.5.2" displayName="Radiologietechnologin/Radiologietechnologe"/>
 				<assignedEntity>
 					<id root="1.2.3.999" extension="--example only-- sprf"/>
+					<addr>
+						<streetName>Teststraße</streetName>
+						<houseNumber>1</houseNumber>
+						<postalCode>1010</postalCode>
+						<city>Wien</city>
+						<country>AUT</country>
+					</addr>
 					<telecom value="tel:+43.1.1234567"/>
 					<assignedPerson>
 						<name><given>Bernd</given><family>Test-RT</family></name>

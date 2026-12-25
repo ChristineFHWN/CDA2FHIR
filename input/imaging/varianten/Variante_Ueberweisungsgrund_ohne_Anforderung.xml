@@ -2806,16 +2806,8 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 				</section>
 			</component>
 
-			<component>
-				<!-- Testvariante: Konsultations- oder Ueberweisungsgrund (Leitfaden 3.0.3, Template 1.2.40.0.34.6.0.11.2.17, S. 302) -->
-				<section>
-					<templateId root="1.2.40.0.34.6.0.11.2.17"/>
-					<code code="46239-0" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="Chief complaint+Reason for visit"/>
-					<title>Konsultations- oder Überweisungsgrund</title>
-					<text>Seit zwei Wochen zunehmende Kreuzschmerzen mit Ausstrahlung ins rechte Bein.</text>
-				</section>
-			</component>
-
+			<!-- Testvariante: Sektion Anforderung (1.2.40.0.34.6.0.11.2.131) entfernt; die Sektion Konsultations- oder
+			     Ueberweisungsgrund (1.2.40.0.34.6.0.11.2.17) aus dem Beispiel bleibt. Beispieldaten, keine echten Daten. -->
 			<component>
 <!--
 **********************************************************************

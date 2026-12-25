@@ -2836,7 +2836,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<title>Anamnese</title>
 					<text>
 						Akute Lumboischialgie, Laseque hoch positiv bei 30 Grad
-					<paragraph>Testbild <renderMultiMedia referencedObject="Bild-V2"/></paragraph></text>
+					</text>
 					<!-- choice: 0..1
 					element hl7:component[hl7:section/hl7:templateId[@root='1.2.40.0.34.6.0.11.2.16']] containing template 1.2.40.0.34.6.0.11.2.16 (dynamic)
 					element hl7:component[hl7:section/hl7:templateId[@root='1.2.40.0.34.6.0.11.2.74']] containing template 1.2.40.0.34.6.0.11.2.74 (dynamic)
@@ -2848,7 +2848,55 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					element hl7:component[hl7:section/hl7:templateId[@root='1.2.40.0.34.6.0.11.2.49']] containing template 1.2.40.0.34.6.0.11.2.49 (dynamic)
 					element hl7:component[hl7:section/hl7:templateId[@root='1.2.40.0.34.6.0.11.2.48']] containing template 1.2.40.0.34.6.0.11.2.48 (dynamic)
 					-->
-					<entry><observationMedia classCode="OBS" moodCode="EVN" ID="Bild-V2"><templateId root="1.2.40.0.34.6.0.11.3.19"/><value mediaType="image/png" representation="B64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</value></observationMedia></entry><component>
+					<!-- Testvariante: eingebettetes Objekt im Unterabschnitt "Frühere Erkrankungen und Maßnahmen - kodiert"
+					     (1.2.40.0.34.6.0.11.2.74, Leitfaden 3.0.3 S. 164-167); die Sektion Anamnese selbst erlaubt kein entry. -->
+					<component>
+						<section>
+							<templateId root="1.2.40.0.34.6.0.11.2.74"/>
+							<templateId root="1.3.6.1.4.1.19376.1.5.3.1.3.8"/>
+							<code code="11348-0" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="History of Past illness Narrative"/>
+							<title>Frühere Erkrankungen und Maßnahmen</title>
+							<text>
+								<paragraph ID="erkr1">Appendizitis 1998, operativ versorgt</paragraph>
+								<paragraph>Testbild <renderMultiMedia referencedObject="Bild-V2"/></paragraph>
+							</text>
+							<entry typeCode="DRIV">
+								<act classCode="ACT" moodCode="EVN">
+									<templateId root="1.2.40.0.34.6.0.11.3.7"/>
+									<templateId root="2.16.840.1.113883.10.20.1.27"/>
+									<templateId root="1.3.6.1.4.1.19376.1.5.3.1.4.5.1"/>
+									<templateId root="1.3.6.1.4.1.19376.1.5.3.1.4.5.2"/>
+									<id root="1.2.3.999" extension="--example only--"/>
+									<code nullFlavor="NA"/>
+									<statusCode code="completed"/>
+									<effectiveTime>
+										<low value="19980612"/>
+										<high value="19980620"/>
+									</effectiveTime>
+									<entryRelationship typeCode="SUBJ" inversionInd="false">
+										<observation classCode="OBS" moodCode="EVN" negationInd="false">
+											<templateId root="1.2.40.0.34.6.0.11.3.6"/>
+											<templateId root="2.16.840.1.113883.10.20.1.28"/>
+											<templateId root="1.3.6.1.4.1.19376.1.5.3.1.4.5"/>
+											<id root="1.2.3.999" extension="--example only--"/>
+											<code code="282291009" codeSystem="2.16.840.1.113883.6.96" displayName="Diagnosis"/>
+											<text><reference value="#erkr1"/></text>
+											<statusCode code="completed"/>
+											<effectiveTime>
+												<low value="19980612"/>
+												<high value="19980620"/>
+											</effectiveTime>
+											<value xsi:type="CD" code="74400008" displayName="Appendizitis" codeSystem="2.16.840.1.113883.6.96">
+												<originalText><reference value="#erkr1"/></originalText>
+											</value>
+										</observation>
+									</entryRelationship>
+								</act>
+							</entry>
+							<entry typeCode="DRIV"><observationMedia classCode="OBS" moodCode="EVN" ID="Bild-V2"><templateId root="1.2.40.0.34.6.0.11.3.19"/><value mediaType="image/png" representation="B64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</value></observationMedia></entry>
+						</section>
+					</component>
+					<component>
 						<section>
 							<templateId root="1.2.40.0.34.6.0.11.2.60"/>
 							<templateId root="2.16.840.1.113883.10.22.3.6"/>
@@ -2949,13 +2997,24 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<title>Status, Diagnostik und Befunde</title>
 					<text>
 						Schmerz lumbal re. ausstrahlen, fallweise in den re. Oberschenkel seit Anfang 08/2011, keine Parästhesien oder Bewegungsschmerzen.
-					<paragraph>Testbild <renderMultiMedia referencedObject="Bild-V3"/></paragraph></text>
+					</text>
 					<!-- template 1.2.40.0.34.6.0.11.2.20 'Körperliche Untersuchung' (2018-10-31T12:39:08) -->
 					<!-- template 1.2.40.0.34.6.0.11.2.68 'Vitalparameter - unkodiert' (2019-12-17T10:12:28) -->
 					<!-- template 1.2.40.0.34.6.0.11.2.19 'Fachspezifische Diagnostik' (2018-10-31T12:21:28) -->
 					<!-- template 1.2.40.0.34.6.0.11.2.72 'Ausstehende Befunde' (2020-01-09T11:33:08) -->
 					<!-- template 1.2.40.0.34.6.0.11.2.8 'Übersetzung' (2019-05-14T15:24:50) -->
-				<entry><observationMedia classCode="OBS" moodCode="EVN" ID="Bild-V3"><templateId root="1.2.40.0.34.6.0.11.3.19"/><value mediaType="image/png" representation="B64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</value></observationMedia></entry></section>
+					<!-- Testvariante: eingebettetes Objekt im Unterabschnitt Status (1.2.40.0.34.6.0.11.2.20, Leitfaden 3.0.3 S. 311-314);
+					     die Sektion Status, Diagnostik und Befunde selbst erlaubt kein entry. -->
+					<component>
+						<section>
+							<templateId root="1.2.40.0.34.6.0.11.2.20"/>
+							<code code="29545-1" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="Physical findings Narrative"/>
+							<title>Status</title>
+							<text><paragraph>Testbild <renderMultiMedia referencedObject="Bild-V3"/></paragraph></text>
+							<entry typeCode="DRIV"><observationMedia classCode="OBS" moodCode="EVN" ID="Bild-V3"><templateId root="1.2.40.0.34.6.0.11.3.19"/><value mediaType="image/png" representation="B64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</value></observationMedia></entry>
+						</section>
+					</component>
+				</section>
 			</component>
 			<component>
 <!--
@@ -3133,7 +3192,7 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<paragraph>Testbild <renderMultiMedia referencedObject="Bild-V8"/></paragraph></text>
 					<!-- template 1.2.40.0.34.11.1.3.1 'Eingebettetes Objekt Entry' (2017-05-05T00:00:00) -->
 					<!-- template 1.2.40.0.34.11.13.3.6 'Gesundheitsproblem Bedenken Entry' (2017-01-26T14:29:54) -->
-				<entry><observationMedia classCode="OBS" moodCode="EVN" ID="Bild-V8"><templateId root="1.2.40.0.34.6.0.11.3.19"/><value mediaType="image/png" representation="B64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</value></observationMedia></entry></section>
+				<entry><observationMedia classCode="OBS" moodCode="EVN" ID="Bild-V8"><templateId root="1.2.40.0.34.11.1.3.1"/><value mediaType="image/png" representation="B64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</value></observationMedia></entry></section>
 			</component>
 			<component>
 <!--
@@ -3167,14 +3226,25 @@ uer1e56vV7nq9Xuer1e56vV7nq9X/9k=
 					<title>Weitere empfohlene Maßnahmen</title>
 					<text>
 						Die Vorstellung an einer neurochirurgischen Abteilung wird empfohlen.
-					<paragraph>Testbild <renderMultiMedia referencedObject="Bild-V10"/></paragraph></text>
+					</text>
 					<!-- include template 1.2.40.0.34.6.0.11.2.42 'Termine, Kontrollen, Wiederbestellungen' (dynamic) 1..1 M -->
 					<!-- include template 1.2.40.0.34.6.0.11.2.73 'Empfohlene Anordnungen Pflege' (dynamic) 1..1 M -->
 					<!-- include template 1.2.40.0.34.6.0.11.2.43 'Geplante Untersuchungen' (dynamic) 1..1 M -->
 					<!-- include template 1.2.40.0.34.6.0.11.2.44 'Konservative Therapie' (dynamic) 1..1 M -->
 					<!-- include template 1.2.40.0.34.6.0.11.2.45 'Chirurgische Therapie' (dynamic) 1..1 M -->
 					<!-- template 1.2.40.0.34.6.0.11.2.8 'Übersetzung' (2019-05-14T15:24:50) -->
-				<entry><observationMedia classCode="OBS" moodCode="EVN" ID="Bild-V10"><templateId root="1.2.40.0.34.6.0.11.3.19"/><value mediaType="image/png" representation="B64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</value></observationMedia></entry></section>
+					<!-- Testvariante: eingebettetes Objekt im Unterabschnitt "Empfohlene Anordnungen Pflege" (1.2.40.0.34.6.0.11.2.73,
+					     Leitfaden 3.0.3 S. 449-451); die Sektion Weitere empfohlene Maßnahmen selbst erlaubt kein entry. -->
+					<component>
+						<section>
+							<templateId root="1.2.40.0.34.6.0.11.2.73"/>
+							<code code="56447-6" codeSystem="2.16.840.1.113883.6.1" codeSystemName="LOINC" displayName="Plan of care note"/>
+							<title>Empfohlene Anordnungen an die weitere Pflege</title>
+							<text><paragraph>Testbild <renderMultiMedia referencedObject="Bild-V10"/></paragraph></text>
+							<entry typeCode="DRIV"><observationMedia classCode="OBS" moodCode="EVN" ID="Bild-V10"><templateId root="1.2.40.0.34.6.0.11.3.19"/><value mediaType="image/png" representation="B64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</value></observationMedia></entry>
+						</section>
+					</component>
+				</section>
 			</component>
 			<component>
 <!--
