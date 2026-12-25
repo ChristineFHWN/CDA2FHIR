@@ -87307,67 +87307,74 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
                 fhir_section = malac.models.fhir.r4.Composition_Section()
                 fhir_composition.section.append(fhir_section)
                 CdaAnnotationSectionToFhirSection(cda_section, fhir_section, fhir_bundle)
-    if [v1 for v1 in fhirpath_utils.get(cda_structuredBody,'component','section','code') if ((v1.code == '55115-0' or v1.code == '46239-0' or v1.code == '18785-6') and v1.codeSystem == '2.16.840.1.113883.6.1')]:
-        fhir_section_order = malac.models.fhir.r4.Composition_Section()
-        fhir_composition.section.append(fhir_section_order)
-        for cda_order_component in cda_structuredBody.component or []:
-            cda_section = cda_order_component.section
-            if cda_section is not None:
-                if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55115-0' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
-                    CdaImagingSectionToFhirSection(cda_section, fhir_section_order, fhir_bundle)
-            cda_section = cda_order_component.section
-            if cda_section is not None:
-                if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '46239-0' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
-                    fhir_section_reason = malac.models.fhir.r4.Composition_Section()
-                    fhir_section_order.section.append(fhir_section_reason)
-                    CdaImagingSectionToFhirSection(cda_section, fhir_section_reason, fhir_bundle)
-            cda_section = cda_order_component.section
-            if cda_section is not None:
-                if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '18785-6' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
-                    fhir_section_indication = malac.models.fhir.r4.Composition_Section()
-                    fhir_section_order.section.append(fhir_section_indication)
-                    CdaImagingSectionToFhirSection(cda_section, fhir_section_indication, fhir_bundle)
-        if not [v1 for v1 in fhirpath_utils.get(cda_structuredBody,'component','section','code') if (v1.code == '55115-0' and v1.codeSystem == '2.16.840.1.113883.6.1')]:
-            if fhir_section_order.code is None:
-                fhir_section_order.code = malac.models.fhir.r4.CodeableConcept()
-            fhir_order_code = fhir_section_order.code
-            fhir_order_coding = malac.models.fhir.r4.Coding()
-            fhir_order_code.coding.append(fhir_order_coding)
-            fhir_order_coding.system = uri(value='http://loinc.org')
-            fhir_order_coding.code = string(value='55115-0')
-            fhir_section_order.title = string(value='Anforderung')
-        for cda_fulfillment in cda.inFulfillmentOf or []:
-            cda_order = cda_fulfillment.order
-            if cda_order is not None:
-                fhir_bundle_entry_order = malac.models.fhir.r4.Bundle_Entry()
-                fhir_bundle.entry.append(fhir_bundle_entry_order)
-                fhir_serviceRequest = malac.models.fhir.r4.ServiceRequest()
-                fhir_bundle_entry_order.resource = malac.models.fhir.r4.ResourceContainer(ServiceRequest=fhir_serviceRequest)
-                fhir_serviceRequest_id = string(value=str(uuid.uuid4()))
-                fhir_serviceRequest.id = fhir_serviceRequest_id
-                fhir_bundle_entry_order.fullUrl = uri(value=('urn:uuid:' + fhir_serviceRequest_id.value))
-                fhir_section_order_entry = malac.models.fhir.r4.Reference()
-                fhir_section_order.entry.append(fhir_section_order_entry)
-                fhir_section_order_entry.reference = string(value=('urn:uuid:' + fhir_serviceRequest_id.value))
-                fhir_section_order_entry.type_ = uri(value='ServiceRequest')
-                for cda_order_id in cda_order.id or []:
-                    fhir_serviceRequest_identifier = malac.models.fhir.r4.Identifier()
-                    fhir_serviceRequest.identifier.append(fhir_serviceRequest_identifier)
-                    II(cda_order_id, fhir_serviceRequest_identifier)
-                CdaImagingRequestToFhirServiceRequest(cda, fhir_serviceRequest, fhir_patient, fhir_bundle)
-        if not fhirpath_utils.get(cda,'inFulfillmentOf','order') and [v2 for v2 in fhirpath_utils.get(cda,'participant') if bool([v3 for v3 in fhirpath_utils.get(v2,'templateId') if (v3.root == '1.2.40.0.34.6.0.11.1.21' or v3.root == '1.2.40.0.34.11.1.1.2')])]:
-            fhir_bundle_entry_request = malac.models.fhir.r4.Bundle_Entry()
-            fhir_bundle.entry.append(fhir_bundle_entry_request)
-            fhir_serviceRequest_ref = malac.models.fhir.r4.ServiceRequest()
-            fhir_bundle_entry_request.resource = malac.models.fhir.r4.ResourceContainer(ServiceRequest=fhir_serviceRequest_ref)
-            fhir_serviceRequest_ref_id = string(value=str(uuid.uuid4()))
-            fhir_serviceRequest_ref.id = fhir_serviceRequest_ref_id
-            fhir_bundle_entry_request.fullUrl = uri(value=('urn:uuid:' + fhir_serviceRequest_ref_id.value))
-            fhir_section_order_entry_ref = malac.models.fhir.r4.Reference()
-            fhir_section_order.entry.append(fhir_section_order_entry_ref)
-            fhir_section_order_entry_ref.reference = string(value=('urn:uuid:' + fhir_serviceRequest_ref_id.value))
-            fhir_section_order_entry_ref.type_ = uri(value='ServiceRequest')
-            CdaImagingRequestToFhirServiceRequest(cda, fhir_serviceRequest_ref, fhir_patient, fhir_bundle)
+    fhir_section_order = malac.models.fhir.r4.Composition_Section()
+    fhir_composition.section.append(fhir_section_order)
+    for cda_order_component in cda_structuredBody.component or []:
+        cda_section = cda_order_component.section
+        if cda_section is not None:
+            if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55115-0' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+                CdaImagingSectionToFhirSection(cda_section, fhir_section_order, fhir_bundle)
+        cda_section = cda_order_component.section
+        if cda_section is not None:
+            if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '46239-0' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+                fhir_section_reason = malac.models.fhir.r4.Composition_Section()
+                fhir_section_order.section.append(fhir_section_reason)
+                CdaImagingSectionToFhirSection(cda_section, fhir_section_reason, fhir_bundle)
+        cda_section = cda_order_component.section
+        if cda_section is not None:
+            if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '18785-6' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+                fhir_section_indication = malac.models.fhir.r4.Composition_Section()
+                fhir_section_order.section.append(fhir_section_indication)
+                CdaImagingSectionToFhirSection(cda_section, fhir_section_indication, fhir_bundle)
+    if not [v1 for v1 in fhirpath_utils.get(cda_structuredBody,'component','section','code') if (v1.code == '55115-0' and v1.codeSystem == '2.16.840.1.113883.6.1')]:
+        if fhir_section_order.code is None:
+            fhir_section_order.code = malac.models.fhir.r4.CodeableConcept()
+        fhir_order_code = fhir_section_order.code
+        fhir_order_coding = malac.models.fhir.r4.Coding()
+        fhir_order_code.coding.append(fhir_order_coding)
+        fhir_order_coding.system = uri(value='http://loinc.org')
+        fhir_order_coding.code = string(value='55115-0')
+        fhir_section_order.title = string(value='Anforderung')
+    for cda_fulfillment in cda.inFulfillmentOf or []:
+        cda_order = cda_fulfillment.order
+        if cda_order is not None:
+            fhir_bundle_entry_order = malac.models.fhir.r4.Bundle_Entry()
+            fhir_bundle.entry.append(fhir_bundle_entry_order)
+            fhir_serviceRequest = malac.models.fhir.r4.ServiceRequest()
+            fhir_bundle_entry_order.resource = malac.models.fhir.r4.ResourceContainer(ServiceRequest=fhir_serviceRequest)
+            fhir_serviceRequest_id = string(value=str(uuid.uuid4()))
+            fhir_serviceRequest.id = fhir_serviceRequest_id
+            fhir_bundle_entry_order.fullUrl = uri(value=('urn:uuid:' + fhir_serviceRequest_id.value))
+            fhir_section_order_entry = malac.models.fhir.r4.Reference()
+            fhir_section_order.entry.append(fhir_section_order_entry)
+            fhir_section_order_entry.reference = string(value=('urn:uuid:' + fhir_serviceRequest_id.value))
+            fhir_section_order_entry.type_ = uri(value='ServiceRequest')
+            for cda_order_id in cda_order.id or []:
+                fhir_serviceRequest_identifier = malac.models.fhir.r4.Identifier()
+                fhir_serviceRequest.identifier.append(fhir_serviceRequest_identifier)
+                II(cda_order_id, fhir_serviceRequest_identifier)
+            CdaImagingRequestToFhirServiceRequest(cda, fhir_serviceRequest, fhir_patient, fhir_bundle)
+    if not fhirpath_utils.get(cda,'inFulfillmentOf','order') and [v2 for v2 in fhirpath_utils.get(cda,'participant') if bool([v3 for v3 in fhirpath_utils.get(v2,'templateId') if (v3.root == '1.2.40.0.34.6.0.11.1.21' or v3.root == '1.2.40.0.34.11.1.1.2')])]:
+        fhir_bundle_entry_request = malac.models.fhir.r4.Bundle_Entry()
+        fhir_bundle.entry.append(fhir_bundle_entry_request)
+        fhir_serviceRequest_ref = malac.models.fhir.r4.ServiceRequest()
+        fhir_bundle_entry_request.resource = malac.models.fhir.r4.ResourceContainer(ServiceRequest=fhir_serviceRequest_ref)
+        fhir_serviceRequest_ref_id = string(value=str(uuid.uuid4()))
+        fhir_serviceRequest_ref.id = fhir_serviceRequest_ref_id
+        fhir_bundle_entry_request.fullUrl = uri(value=('urn:uuid:' + fhir_serviceRequest_ref_id.value))
+        fhir_section_order_entry_ref = malac.models.fhir.r4.Reference()
+        fhir_section_order.entry.append(fhir_section_order_entry_ref)
+        fhir_section_order_entry_ref.reference = string(value=('urn:uuid:' + fhir_serviceRequest_ref_id.value))
+        fhir_section_order_entry_ref.type_ = uri(value='ServiceRequest')
+        CdaImagingRequestToFhirServiceRequest(cda, fhir_serviceRequest_ref, fhir_patient, fhir_bundle)
+    if not [v1 for v1 in fhirpath_utils.get(cda,'component','structuredBody','component','section','code') if ((v1.code == '55115-0' or v1.code == '46239-0' or v1.code == '18785-6') and v1.codeSystem == '2.16.840.1.113883.6.1')] and not fhirpath_utils.get(cda,'inFulfillmentOf','order') and not [v4 for v4 in fhirpath_utils.get(cda,'participant') if bool([v5 for v5 in fhirpath_utils.get(v4,'templateId') if (v5.root == '1.2.40.0.34.6.0.11.1.21' or v5.root == '1.2.40.0.34.11.1.1.2')])]:
+        fhir_section_order_emptyReason = malac.models.fhir.r4.CodeableConcept()
+        fhir_section_order.emptyReason = fhir_section_order_emptyReason
+        fhir_section_order_emptyReason_coding = malac.models.fhir.r4.Coding()
+        fhir_section_order_emptyReason.coding.append(fhir_section_order_emptyReason_coding)
+        fhir_section_order_emptyReason_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/list-empty-reason')
+        fhir_section_order_emptyReason_coding.code = string(value='unavailable')
+        fhir_section_order_emptyReason_coding.display = string(value='Unavailable')
     for cda_component in cda_structuredBody.component or []:
         cda_section = cda_component.section
         if cda_section is not None:
@@ -87603,15 +87610,26 @@ def CdaImagingBodyToFhirComposition(cda, cda_structuredBody, fhir_composition, f
         if cda_component is not None:
             cda_structuredBody = cda_component.structuredBody
             if cda_structuredBody is not None:
+                if len([v1 for v1 in fhirpath_utils.get(cda_structuredBody,'component','section','code') if (v1.code == '55111-9' and v1.codeSystem == '2.16.840.1.113883.6.1')]) == 1:
+                    for cda_proc_component in cda_structuredBody.component or []:
+                        cda_section = cda_proc_component.section
+                        if cda_section is not None:
+                            if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55111-9' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+                                CdaSectionToFhirSection(cda_section, fhir_section_procedure, fhir_bundle)
+                        cda_section = cda_proc_component.section
+                        if cda_section is not None:
+                            if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55111-9' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+                                CdaImagingSectionEmbeddedObjects(cda_section, fhir_section_procedure, fhir_bundle)
+                if len([v1 for v1 in fhirpath_utils.get(cda_structuredBody,'component','section','code') if (v1.code == '55111-9' and v1.codeSystem == '2.16.840.1.113883.6.1')]) > 1:
+                    fhir_section_procedure.title = string(value='Durchgeführte Untersuchung')
+                    for cda_proc_component in cda_structuredBody.component or []:
+                        cda_section = cda_proc_component.section
+                        if cda_section is not None:
+                            if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55111-9' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
+                                fhir_section_procedure_sub = malac.models.fhir.r4.Composition_Section()
+                                fhir_section_procedure.section.append(fhir_section_procedure_sub)
+                                CdaImagingSectionToFhirSection(cda_section, fhir_section_procedure_sub, fhir_bundle)
                 for cda_body_component in cda_structuredBody.component or []:
-                    cda_section = cda_body_component.section
-                    if cda_section is not None:
-                        if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55111-9' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
-                            CdaSectionToFhirSection(cda_section, fhir_section_procedure, fhir_bundle)
-                    cda_section = cda_body_component.section
-                    if cda_section is not None:
-                        if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55111-9' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
-                            CdaImagingSectionEmbeddedObjects(cda_section, fhir_section_procedure, fhir_bundle)
                     cda_section = cda_body_component.section
                     if cda_section is not None:
                         if fhirpath.single([v1 for v1 in fhirpath_utils.get(cda_section,'code') if (v1.code == '55109-3' and v1.codeSystem == '2.16.840.1.113883.6.1')]):
