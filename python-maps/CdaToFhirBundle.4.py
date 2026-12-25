@@ -88312,11 +88312,14 @@ def CdaImagingHistoryProcedureToFhirProcedure(cda_procedure, cda_section, fhir_p
                             fhir_narrative.div = fhir_narrative_div
                             fhir_string = malac.models.fhir.r4.string()
                             fhir_string = string(value=str(fhir_narrative_div))
-                            fhir_substring_01 = malac.models.fhir.r4.string()
-                            fhir_substring_01 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_string,fhirpath_utils.indexof(fhir_string, fhirpath_utils.substring(cda_reference_value,[1],[])),[])))
-                            fhir_substring_02 = malac.models.fhir.r4.string()
-                            fhir_substring_02 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_substring_01,fhirpath_utils.add(fhirpath_utils.indexof(fhir_substring_01, ['>']), [1]),[])))
-                            fhir_procedure_code.text = string(value=str(fhirpath.single([v2 for v1 in fhirpath_utils.substring(fhir_substring_02,[0],fhirpath_utils.indexof(fhir_substring_02, ['<'])) for v2 in fhirpath_utils.replaceMatches(v1, ['^\\s+|\\s+$'], [''])])))
+                            cda_reference_value_found = cda_original_reference.value
+                            if cda_reference_value_found is not None:
+                                if fhirpath.single(fhirpath_utils.contains(fhir_string, fhirpath_utils.add(['id="'], fhirpath_utils.substring(cda_reference_value,[1],[]), ['"']))):
+                                    fhir_substring_01 = malac.models.fhir.r4.string()
+                                    fhir_substring_01 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_string,fhirpath_utils.indexof(fhir_string, fhirpath_utils.add(['id="'], fhirpath_utils.substring(cda_reference_value,[1],[]), ['"'])),[])))
+                                    fhir_substring_02 = malac.models.fhir.r4.string()
+                                    fhir_substring_02 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_substring_01,fhirpath_utils.add(fhirpath_utils.indexof(fhir_substring_01, ['>']), [1]),[])))
+                                    fhir_procedure_code.text = string(value=str(fhirpath.single([v2 for v1 in fhirpath_utils.substring(fhir_substring_02,[0],fhirpath_utils.indexof(fhir_substring_02, ['<'])) for v2 in fhirpath_utils.replaceMatches(v1, ['^\\s+|\\s+$'], [''])])))
     cda_procedure_time = cda_procedure.effectiveTime
     if cda_procedure_time is not None:
         fhir_procedure_period = malac.models.fhir.r4.Period()
@@ -88452,7 +88455,7 @@ def CdaImagingFunctionalStatusToFhirCondition(cda_observation, cda_section, fhir
                                 if cda_reference_value_found is not None:
                                     if fhirpath.single(fhirpath_utils.contains(fhir_string, fhirpath_utils.add(['id="'], fhirpath_utils.substring(cda_reference_value,[1],[]), ['"']))):
                                         fhir_substring_01 = malac.models.fhir.r4.string()
-                                        fhir_substring_01 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_string,fhirpath_utils.indexof(fhir_string, fhirpath_utils.substring(cda_reference_value,[1],[])),[])))
+                                        fhir_substring_01 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_string,fhirpath_utils.indexof(fhir_string, fhirpath_utils.add(['id="'], fhirpath_utils.substring(cda_reference_value,[1],[]), ['"'])),[])))
                                         fhir_substring_02 = malac.models.fhir.r4.string()
                                         fhir_substring_02 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_substring_01,fhirpath_utils.add(fhirpath_utils.indexof(fhir_substring_01, ['>']), [1]),[])))
                                         fhir_fs_code.text = string(value=str(fhirpath.single([v2 for v1 in fhirpath_utils.substring(fhir_substring_02,[0],fhirpath_utils.indexof(fhir_substring_02, ['<'])) for v2 in fhirpath_utils.replaceMatches(v1, ['^\\s+|\\s+$'], [''])])))
@@ -89053,13 +89056,16 @@ def CdaImagingMedicalDeviceToFhirDevice(cda_supply, cda_section, fhir_device, fh
                                             fhir_narrative.div = fhir_narrative_div
                                             fhir_string = malac.models.fhir.r4.string()
                                             fhir_string = string(value=str(fhir_narrative_div))
-                                            fhir_substring_01 = malac.models.fhir.r4.string()
-                                            fhir_substring_01 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_string,fhirpath_utils.indexof(fhir_string, fhirpath_utils.substring(cda_reference_value,[1],[])),[])))
-                                            fhir_substring_02 = malac.models.fhir.r4.string()
-                                            fhir_substring_02 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_substring_01,fhirpath_utils.add(fhirpath_utils.indexof(fhir_substring_01, ['>']), [1]),[])))
-                                            fhir_device_type = malac.models.fhir.r4.CodeableConcept()
-                                            fhir_device.type_ = fhir_device_type
-                                            fhir_device_type.text = string(value=str(fhirpath.single([v2 for v1 in fhirpath_utils.substring(fhir_substring_02,[0],fhirpath_utils.indexof(fhir_substring_02, ['<'])) for v2 in fhirpath_utils.replaceMatches(v1, ['^\\s+|\\s+$'], [''])])))
+                                            cda_reference_value_found = cda_original_reference.value
+                                            if cda_reference_value_found is not None:
+                                                if fhirpath.single(fhirpath_utils.contains(fhir_string, fhirpath_utils.add(['id="'], fhirpath_utils.substring(cda_reference_value,[1],[]), ['"']))):
+                                                    fhir_substring_01 = malac.models.fhir.r4.string()
+                                                    fhir_substring_01 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_string,fhirpath_utils.indexof(fhir_string, fhirpath_utils.add(['id="'], fhirpath_utils.substring(cda_reference_value,[1],[]), ['"'])),[])))
+                                                    fhir_substring_02 = malac.models.fhir.r4.string()
+                                                    fhir_substring_02 = string(value=fhirpath.single(fhirpath_utils.substring(fhir_substring_01,fhirpath_utils.add(fhirpath_utils.indexof(fhir_substring_01, ['>']), [1]),[])))
+                                                    fhir_device_type = malac.models.fhir.r4.CodeableConcept()
+                                                    fhir_device.type_ = fhir_device_type
+                                                    fhir_device_type.text = string(value=str(fhirpath.single([v2 for v1 in fhirpath_utils.substring(fhir_substring_02,[0],fhirpath_utils.indexof(fhir_substring_02, ['<'])) for v2 in fhirpath_utils.replaceMatches(v1, ['^\\s+|\\s+$'], [''])])))
     fhir_dus.status = string(value='active')
     if fhir_patient.id is None:
         fhir_patient.id = malac.models.fhir.r4.string()

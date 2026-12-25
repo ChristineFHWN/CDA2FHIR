@@ -1421,17 +1421,22 @@ group CdaImagingHistoryProcedureToFhirProcedure(source cda_procedure: CDAProcedu
             cda_code.originalText as cda_original_text then {
                 cda_original_text.reference as cda_original_reference then {
                     cda_section.text as cda_section_text then {
+                        // The ID is searched as id="..." so that e.g. #eingr1 does not match eingr10. If the ID is missing in the
+                        // narrative (MaLaC-HD 1.6.0 drops the ID of list items), the inner rule does not run and code.text stays empty.
                         cda_original_reference.value as cda_reference_value ->
                             create('Narrative') as fhir_narrative,
                             fhir_narrative.div = cda_section_text as fhir_narrative_div,
                             create('string') as fhir_string,
-                            fhir_string = (fhir_narrative_div),
-                            create('string') as fhir_substring_01,
-                            fhir_substring_01 = (fhir_string.substring(fhir_string.indexOf(cda_reference_value.substring(1)))),
-                            create('string') as fhir_substring_02,
-                            fhir_substring_02 = (fhir_substring_01.substring(fhir_substring_01.indexOf('>') + 1)),
-                            fhir_procedure_code.text = (fhir_substring_02.substring(0, fhir_substring_02.indexOf('<')).replaceMatches('^\\s+|\\s+$', ''))
-                            "ImagingHistoryProcedureCodeText";
+                            fhir_string = (fhir_narrative_div)
+                            then {
+                                cda_original_reference.value as cda_reference_value_found where (fhir_string.contains('id="' + cda_reference_value.substring(1) + '"')) ->
+                                    create('string') as fhir_substring_01,
+                                    fhir_substring_01 = (fhir_string.substring(fhir_string.indexOf('id="' + cda_reference_value.substring(1) + '"'))),
+                                    create('string') as fhir_substring_02,
+                                    fhir_substring_02 = (fhir_substring_01.substring(fhir_substring_01.indexOf('>') + 1)),
+                                    fhir_procedure_code.text = (fhir_substring_02.substring(0, fhir_substring_02.indexOf('<')).replaceMatches('^\\s+|\\s+$', ''))
+                                    "ImagingHistoryProcedureCodeText";
+                            } "ImagingHistoryProcedureNarrative";
                     } "ImagingHistoryProcedureSectionText";
                 } "ImagingHistoryProcedureOriginalReference";
             } "ImagingHistoryProcedureOriginalText";
@@ -1590,7 +1595,7 @@ group CdaImagingFunctionalStatusToFhirCondition(source cda_observation: CDAObser
                             then {
                                 cda_fs_original_reference.value as cda_reference_value_found where (fhir_string.contains('id="' + cda_reference_value.substring(1) + '"')) ->
                                     create('string') as fhir_substring_01,
-                                    fhir_substring_01 = (fhir_string.substring(fhir_string.indexOf(cda_reference_value.substring(1)))),
+                                    fhir_substring_01 = (fhir_string.substring(fhir_string.indexOf('id="' + cda_reference_value.substring(1) + '"'))),
                                     create('string') as fhir_substring_02,
                                     fhir_substring_02 = (fhir_substring_01.substring(fhir_substring_01.indexOf('>') + 1)),
                                     fhir_fs_code.text = (fhir_substring_02.substring(0, fhir_substring_02.indexOf('<')).replaceMatches('^\\s+|\\s+$', ''))
@@ -2256,18 +2261,22 @@ group CdaImagingMedicalDeviceToFhirDevice(source cda_supply: Supply, source cda_
                     cda_device_code.originalText as cda_original_text then {
                         cda_original_text.reference as cda_original_reference then {
                             cda_section.text as cda_section_text then {
+                                // Same safeguard as for the procedure: search id="..." and only if the ID is in the narrative.
                                 cda_original_reference.value as cda_reference_value ->
                                     create('Narrative') as fhir_narrative,
                                     fhir_narrative.div = cda_section_text as fhir_narrative_div,
                                     create('string') as fhir_string,
-                                    fhir_string = (fhir_narrative_div),
-                                    create('string') as fhir_substring_01,
-                                    fhir_substring_01 = (fhir_string.substring(fhir_string.indexOf(cda_reference_value.substring(1)))),
-                                    create('string') as fhir_substring_02,
-                                    fhir_substring_02 = (fhir_substring_01.substring(fhir_substring_01.indexOf('>') + 1)),
-                                    fhir_device.type = create('CodeableConcept') as fhir_device_type,
-                                    fhir_device_type.text = (fhir_substring_02.substring(0, fhir_substring_02.indexOf('<')).replaceMatches('^\\s+|\\s+$', ''))
-                                    "ImagingDeviceTypeText";
+                                    fhir_string = (fhir_narrative_div)
+                                    then {
+                                        cda_original_reference.value as cda_reference_value_found where (fhir_string.contains('id="' + cda_reference_value.substring(1) + '"')) ->
+                                            create('string') as fhir_substring_01,
+                                            fhir_substring_01 = (fhir_string.substring(fhir_string.indexOf('id="' + cda_reference_value.substring(1) + '"'))),
+                                            create('string') as fhir_substring_02,
+                                            fhir_substring_02 = (fhir_substring_01.substring(fhir_substring_01.indexOf('>') + 1)),
+                                            fhir_device.type = create('CodeableConcept') as fhir_device_type,
+                                            fhir_device_type.text = (fhir_substring_02.substring(0, fhir_substring_02.indexOf('<')).replaceMatches('^\\s+|\\s+$', ''))
+                                            "ImagingDeviceTypeText";
+                                    } "ImagingDeviceNarrative";
                             } "ImagingDeviceSectionText";
                         } "ImagingDeviceOriginalReference";
                     } "ImagingDeviceOriginalText";
