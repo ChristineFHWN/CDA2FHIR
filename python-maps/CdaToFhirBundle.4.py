@@ -88980,7 +88980,7 @@ def CdaImagingRadiopharmaceuticalToFhirObservation(cda_observation, fhir_observa
         fhir_radiopharm_component_code.coding.append(fhir_radiopharm_component_coding)
         fhir_radiopharm_component_coding.system = uri(value='http://snomed.info/sct')
         fhir_radiopharm_component_coding.code = string(value='349358000')
-        fhir_radiopharm_component_coding.display = string(value='Radiopharmaceutical agent')
+        fhir_radiopharm_component_coding.display = string(value='Radiopharmaceuticals')
         fhir_radiopharm_component_value = malac.models.fhir.r4.CodeableConcept()
         fhir_radiopharm_component.valueCodeableConcept = fhir_radiopharm_component_value
         CDCodeableConcept(cda_code, fhir_radiopharm_component_value)

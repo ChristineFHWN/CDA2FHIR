@@ -2147,7 +2147,7 @@ group CdaImagingRadiopharmaceuticalToFhirObservation(source cda_observation: CDA
         fhir_radiopharm_component_code.coding = create('Coding') as fhir_radiopharm_component_coding,
         fhir_radiopharm_component_coding.system = 'http://snomed.info/sct',
         fhir_radiopharm_component_coding.code = '349358000',
-        fhir_radiopharm_component_coding.display = 'Radiopharmaceutical agent',
+        fhir_radiopharm_component_coding.display = 'Radiopharmaceuticals',
         fhir_radiopharm_component.value = create('CodeableConcept') as fhir_radiopharm_component_value
         then CDCodeableConcept(cda_code, fhir_radiopharm_component_value)
         "ImagingRadiopharmAgent";
