@@ -1934,8 +1934,8 @@ group CdaImagingImmunizationToFhirImmunization(source cda_sbadm: SubstanceAdmini
         } "ImagingImmunizationProgramObservation";
     } "ImagingImmunizationClassification";
 
-    // protocolApplied (1..* in R4): targetDisease from the Immunization Target Entry (.3.2),
-    // series and doseNumber from the Immunization Schedule Entry (.3.10)
+    // protocolApplied (0..* in R4, filled because AT APS Immunization expects the target disease there):
+    // targetDisease from the Immunization Target Entry (.3.2), series and doseNumber from the Immunization Schedule Entry (.3.10)
     cda_sbadm -> fhir_immunization.protocolApplied as fhir_imm_protocol then {
         // entryRelationship RSON / observation code (eImpf_ImmunizationTarget) -> protocolApplied.targetDisease
         cda_sbadm.entryRelationship as cda_imm_target_rel then {
@@ -2130,7 +2130,8 @@ group CdaImagingRadiopharmaceuticalToFhirObservation(source cda_observation: CDA
         fhir_radiopharm_category_coding.code = 'imaging'
         "ImagingRadiopharmCategory";
 
-    // Observation.code: DCM 113507 Administered activity (same code system URI as the DCM codes from the CDA)
+    // Observation.code: DCM 113507 Administered activity (same code system URI as the DCM codes from the CDA, which CdaToFhirTypes
+    // translates to termgit; fixed DICOM codes required by the EU profile use http://dicom.nema.org/resources/ontology/DCM)
     cda_observation ->
         fhir_observation.code = create('CodeableConcept') as fhir_radiopharm_code,
         fhir_radiopharm_code.coding = create('Coding') as fhir_radiopharm_code_coding,
