@@ -87265,6 +87265,131 @@ def CdaImagingHeaderToFhirDiagnosticReport(cda, fhir_diagnosticReport):
 
 def CdaImagingHeaderToFhir(cda, fhir_composition, fhir_patient, fhir_bundle, fhir_diagnosticReport):
     CdaHeaderToFhir(cda, fhir_composition, fhir_patient, fhir_bundle)
+    cda_dataEnterer = cda.dataEnterer
+    if cda_dataEnterer is not None:
+        cda_assignedEntity = cda_dataEnterer.assignedEntity
+        if cda_assignedEntity is not None:
+            fhir_bundle_entry = malac.models.fhir.r4.Bundle_Entry()
+            fhir_bundle.entry.append(fhir_bundle_entry)
+            fhir_practitionerRole = malac.models.fhir.r4.PractitionerRole()
+            fhir_bundle_entry.resource = malac.models.fhir.r4.ResourceContainer(PractitionerRole=fhir_practitionerRole)
+            fhir_practitionerRole_id = string(value=str(uuid.uuid4()))
+            fhir_practitionerRole.id = fhir_practitionerRole_id
+            fhir_bundle_entry.fullUrl = uri(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+            fhir_diagnosticReport_performer = malac.models.fhir.r4.Reference()
+            fhir_diagnosticReport.performer.append(fhir_diagnosticReport_performer)
+            fhir_diagnosticReport_performer.reference = string(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+            fhir_diagnosticReport_performer.type_ = uri(value='PractitionerRole')
+            performer_function_extension = malac.models.fhir.r4.Extension()
+            fhir_diagnosticReport_performer.extension.append(performer_function_extension)
+            performer_function_extension.url = 'http://hl7.org/fhir/StructureDefinition/event-performerFunction'
+            performer_function_codeableConcept = malac.models.fhir.r4.CodeableConcept()
+            performer_function_extension.valueCodeableConcept = performer_function_codeableConcept
+            performer_function_coding = malac.models.fhir.r4.Coding()
+            performer_function_codeableConcept.coding.append(performer_function_coding)
+            performer_function_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/v3-ParticipationType')
+            performer_function_coding.code = string(value='ENT')
+            CdaAssignedEntityToFhirPractitionerRole(cda_assignedEntity, fhir_practitionerRole, fhir_bundle)
+    for cda_participant in cda.participant or []:
+        if [v1 for v1 in fhirpath_utils.get(cda_participant,'templateId') if (v1.root == '1.2.40.0.34.6.0.11.1.20' or v1.root == '1.2.40.0.34.11.1.1.1')]:
+            fhir_bundle_entry = malac.models.fhir.r4.Bundle_Entry()
+            fhir_bundle.entry.append(fhir_bundle_entry)
+            fhir_practitionerRole = malac.models.fhir.r4.PractitionerRole()
+            fhir_bundle_entry.resource = malac.models.fhir.r4.ResourceContainer(PractitionerRole=fhir_practitionerRole)
+            fhir_practitionerRole_id = string(value=str(uuid.uuid4()))
+            fhir_practitionerRole.id = fhir_practitionerRole_id
+            fhir_bundle_entry.fullUrl = uri(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+            if cda_participant.functionCode is not None:
+                fhir_practitionerRole.specialty.append(malac.models.fhir.r4.CodeableConcept())
+                transform_default(cda_participant.functionCode, fhir_practitionerRole.specialty[-1])
+            cda_associatedEntity = cda_participant.associatedEntity
+            if cda_associatedEntity is not None:
+                fhir_diagnosticReport_performer = malac.models.fhir.r4.Reference()
+                fhir_diagnosticReport.performer.append(fhir_diagnosticReport_performer)
+                fhir_diagnosticReport_performer.reference = string(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+                fhir_diagnosticReport_performer.type_ = uri(value='PractitionerRole')
+                performer_function_extension = malac.models.fhir.r4.Extension()
+                fhir_diagnosticReport_performer.extension.append(performer_function_extension)
+                performer_function_extension.url = 'http://hl7.org/fhir/StructureDefinition/event-performerFunction'
+                performer_function_codeableConcept = malac.models.fhir.r4.CodeableConcept()
+                performer_function_extension.valueCodeableConcept = performer_function_codeableConcept
+                performer_function_coding = malac.models.fhir.r4.Coding()
+                performer_function_codeableConcept.coding.append(performer_function_coding)
+                performer_function_coding.system = uri(value='http://terminology.hl7.org/CodeSystem/v3-ParticipationType')
+                performer_function_coding.code = string(value='CALLBCK')
+                CdaAssociatedEntityToFhirPractitionerRole(cda_associatedEntity, fhir_practitionerRole, fhir_bundle)
+    for cda_informationRecipient in cda.informationRecipient or []:
+        cda_intendedRecipient = cda_informationRecipient.intendedRecipient
+        if cda_intendedRecipient is not None:
+            fhir_bundle_entry_role = malac.models.fhir.r4.Bundle_Entry()
+            fhir_bundle.entry.append(fhir_bundle_entry_role)
+            fhir_practitionerRole = malac.models.fhir.r4.PractitionerRole()
+            fhir_bundle_entry_role.resource = malac.models.fhir.r4.ResourceContainer(PractitionerRole=fhir_practitionerRole)
+            fhir_practitionerRole_id = string(value=str(uuid.uuid4()))
+            fhir_practitionerRole.id = fhir_practitionerRole_id
+            fhir_bundle_entry_role.fullUrl = uri(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+            fhir_composition_recipient_extension = malac.models.fhir.r4.Extension()
+            fhir_composition.extension.append(fhir_composition_recipient_extension)
+            fhir_composition_recipient_extension.url = 'http://hl7.eu/fhir/StructureDefinition/information-recipient'
+            fhir_composition_recipient_reference = malac.models.fhir.r4.Reference()
+            fhir_composition_recipient_extension.valueReference = fhir_composition_recipient_reference
+            fhir_composition_recipient_reference.reference = string(value=('urn:uuid:' + fhir_practitionerRole_id.value))
+            fhir_composition_recipient_reference.type_ = uri(value='PractitionerRole')
+            fhir_bundle_entry_practitioner = malac.models.fhir.r4.Bundle_Entry()
+            fhir_bundle.entry.append(fhir_bundle_entry_practitioner)
+            fhir_practitioner = malac.models.fhir.r4.Practitioner()
+            fhir_bundle_entry_practitioner.resource = malac.models.fhir.r4.ResourceContainer(Practitioner=fhir_practitioner)
+            fhir_practitioner_id = string(value=str(uuid.uuid4()))
+            fhir_practitioner.id = fhir_practitioner_id
+            fhir_bundle_entry_practitioner.fullUrl = uri(value=('urn:uuid:' + fhir_practitioner_id.value))
+            fhir_practitionerRole_practitioner = malac.models.fhir.r4.Reference()
+            fhir_practitionerRole.practitioner = fhir_practitionerRole_practitioner
+            fhir_practitionerRole_practitioner.reference = string(value=('urn:uuid:' + fhir_practitioner_id.value))
+            fhir_practitionerRole_practitioner.type_ = uri(value='Practitioner')
+            for id_ in cda_intendedRecipient.id or []:
+                if id_.nullFlavor is None:
+                    fhir_practitioner.identifier.append(malac.models.fhir.r4.Identifier())
+                    II(id_, fhir_practitioner.identifier[-1])
+            cda_recipient_person = cda_intendedRecipient.informationRecipient
+            if cda_recipient_person is not None:
+                for name in cda_recipient_person.name or []:
+                    if name.nullFlavor is None:
+                        fhir_practitioner.name.append(malac.models.fhir.r4.HumanName())
+                        CdaPersonNameCompilationToFhirHumanName(name, fhir_practitioner.name[-1])
+            cda_receivedOrganization = cda_intendedRecipient.receivedOrganization
+            if cda_receivedOrganization is not None:
+                fhir_bundle_entry_org = malac.models.fhir.r4.Bundle_Entry()
+                fhir_bundle.entry.append(fhir_bundle_entry_org)
+                fhir_organization = malac.models.fhir.r4.Organization()
+                fhir_bundle_entry_org.resource = malac.models.fhir.r4.ResourceContainer(Organization=fhir_organization)
+                fhir_organization_id = string(value=str(uuid.uuid4()))
+                fhir_organization.id = fhir_organization_id
+                fhir_bundle_entry_org.fullUrl = uri(value=('urn:uuid:' + fhir_organization_id.value))
+                fhir_practitionerRole_organization = malac.models.fhir.r4.Reference()
+                fhir_practitionerRole.organization = fhir_practitionerRole_organization
+                fhir_practitionerRole_organization.reference = string(value=('urn:uuid:' + fhir_organization_id.value))
+                fhir_practitionerRole_organization.type_ = uri(value='Organization')
+                CdaOrganizationCompilationToFhirOrganization(cda_receivedOrganization, fhir_organization)
+    cda_componentOf = cda.componentOf
+    if cda_componentOf is not None:
+        cda_encompassingEncounter = cda_componentOf.encompassingEncounter
+        if cda_encompassingEncounter is not None:
+            fhir_bundle_entry = malac.models.fhir.r4.Bundle_Entry()
+            fhir_bundle.entry.append(fhir_bundle_entry)
+            fhir_encounter = malac.models.fhir.r4.Encounter()
+            fhir_bundle_entry.resource = malac.models.fhir.r4.ResourceContainer(Encounter=fhir_encounter)
+            fhir_encounter_id = string(value=str(uuid.uuid4()))
+            fhir_encounter.id = fhir_encounter_id
+            fhir_bundle_entry.fullUrl = uri(value=('urn:uuid:' + fhir_encounter_id.value))
+            fhir_composition_encounter_reference = malac.models.fhir.r4.Reference()
+            fhir_composition.encounter = fhir_composition_encounter_reference
+            fhir_composition_encounter_reference.reference = string(value=('urn:uuid:' + fhir_encounter_id.value))
+            fhir_composition_encounter_reference.type_ = uri(value='Encounter')
+            fhir_diagnosticReport_encounter_reference = malac.models.fhir.r4.Reference()
+            fhir_diagnosticReport.encounter = fhir_diagnosticReport_encounter_reference
+            fhir_diagnosticReport_encounter_reference.reference = string(value=('urn:uuid:' + fhir_encounter_id.value))
+            fhir_diagnosticReport_encounter_reference.type_ = uri(value='Encounter')
+            CdaEncompassingEncounterToFhirEncounter(cda_encompassingEncounter, fhir_encounter, fhir_bundle)
 
 def CdaImagingRequestToFhirServiceRequest(cda, fhir_serviceRequest, fhir_patient, fhir_bundle):
     fhir_serviceRequest.status = string(value='completed')
