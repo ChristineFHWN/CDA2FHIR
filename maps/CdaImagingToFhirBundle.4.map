@@ -500,7 +500,7 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
                 fhir_section_order.entry = create('Reference') as fhir_section_order_entry_ref,
                 fhir_section_order_entry_ref.reference = append('urn:uuid:', fhir_serviceRequest_ref_id),
                 fhir_section_order_entry_ref.type = 'ServiceRequest'
-                               then CdaImagingRequestToFhirServiceRequest(cda, fhir_serviceRequest_ref, fhir_patient, fhir_bundle)
+                then CdaImagingRequestToFhirServiceRequest(cda, fhir_serviceRequest_ref, fhir_patient, fhir_bundle)
                 "ImagingReferrerServiceRequest";
 
             // Neither Anforderung, reason for referral, Indikation, order (inFulfillmentOf) nor referrer: the order section has
@@ -749,7 +749,7 @@ group CdaImagingBodyToFhirComposition(source cda: ClinicalDocument, source cda_s
         // Title and text from the CDA section "Durchgefuehrte Untersuchung" (55111-9), if present
         cda.component as cda_component then {
             cda_component.structuredBody as cda_structuredBody then {
-                                // Leitfaden 3.0.3 allows the section Durchgefuehrte Untersuchung several times (0..*, p. 38); the EU profile has
+                // Leitfaden 3.0.3 allows the section Durchgefuehrte Untersuchung several times (0..*, p. 38); the EU profile has
                 // one procedure section (1..1). Exactly one CDA section: title and text go directly into the procedure section.
                 cda_structuredBody where (component.section.code.where(code = '55111-9' and codeSystem = '2.16.840.1.113883.6.1').count() = 1) then {
                     cda_structuredBody.component as cda_proc_component then {
